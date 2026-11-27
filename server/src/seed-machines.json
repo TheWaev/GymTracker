@@ -1,0 +1,72 @@
+[
+  {
+    "name": "Leg Press",
+    "brand": "Precor",
+    "model": "Vitality VSL602",
+    "qr_value": "https://www.precor.com/vsl602",
+    "category": "Legs",
+    "muscles": "Quadriceps, Glutes, Hamstrings",
+    "instructions": [
+      "Adjust the seat back so your knees are bent to roughly 90° with feet on the platform.",
+      "Place feet flat, hip-width apart, in the middle of the footplate.",
+      "Grip the side handles and keep your back and head against the pad.",
+      "Press the platform away by extending your legs, driving through your heels. Do not lock your knees.",
+      "Return slowly under control until your knees are back to about 90°.",
+      "Keep your knees tracking in line with your toes throughout."
+    ],
+    "video_url": "https://fast.wistia.net/embed/iframe/i4uhxas9rf",
+    "info_url": "https://www.precor.com/vsl602"
+  },
+  {
+    "name": "Prone Leg Curl",
+    "brand": "Precor",
+    "model": "Vitality VSL606",
+    "qr_value": "https://www.precor.com/vsl606",
+    "category": "Legs",
+    "muscles": "Hamstrings, Calves",
+    "instructions": [
+      "Adjust the ankle roller so it sits just above your heels when lying face down.",
+      "Lie on the bench with your knees just off the edge, lined up with the pivot point (orange dot).",
+      "Hold the handles and keep your hips pressed into the pad.",
+      "Curl your heels towards your glutes in a smooth movement.",
+      "Pause briefly, then lower slowly to the start without letting the weights touch.",
+      "Avoid lifting your hips off the pad to complete the rep."
+    ],
+    "video_url": "https://fast.wistia.net/embed/iframe/zu9dpg4oyq",
+    "info_url": "https://www.precor.com/vsl606"
+  },
+  {
+    "name": "Inner Thigh",
+    "brand": "Precor",
+    "model": "Vitality VSL620",
+    "qr_value": "https://www.precor.com/vsl620",
+    "category": "Legs",
+    "muscles": "Adductors",
+    "instructions": [
+      "Set the starting range with the adjustment lever so you feel a gentle stretch, not a strain.",
+      "Sit upright with your back against the pad and place your inner knees against the leg pads.",
+      "Hold the handles and keep your torso still.",
+      "Squeeze your legs together in a controlled movement.",
+      "Pause, then let your legs open slowly back to the start position."
+    ],
+    "video_url": "https://fast.wistia.net/embed/iframe/ponwqylzj3",
+    "info_url": "https://www.precor.com/vsl620"
+  },
+  {
+    "name": "Outer Thigh",
+    "brand": "Precor",
+    "model": "Vitality VSL621",
+    "qr_value": "https://www.precor.com/vsl621",
+    "category": "Legs",
+    "muscles": "Abductors, Glutes",
+    "instructions": [
+      "Set the leg pads to the closed starting position.",
+      "Sit upright with your back against the pad and your outer knees against the leg pads.",
+      "Hold the handles and keep your torso still.",
+      "Push your legs outwards as far as comfortable in a controlled movement.",
+      "Pause, then bring your legs back together slowly without letting the weights touch."
+    ],
+    "video_url": "https://fast.wistia.net/embed/iframe/52ufip68g8",
+    "info_url": "https://www.precor.com/vsl621"
+  }
+]

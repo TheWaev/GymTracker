@@ -1,0 +1,105 @@
+import { useEffect, useState, type FormEvent } from 'react';
+import { api, inApp, serverUrl, setServerUrl, type User } from '../api';
+import { useAuth } from '../auth';
+import { LogoMark } from '../components/Icons';
+
+type Mode = 'signin' | 'register';
+
+export function Login() {
+  const { signIn } = useAuth();
+  const [mode, setMode] = useState<Mode>('signin');
+  const [registration, setRegistration] = useState<'open' | 'invite' | 'closed'>('open');
+  const [server, setServer] = useState(serverUrl());
+  const [username, setUsername] = useState('');
+  const [displayName, setDisplayName] = useState('');
+  const [password, setPassword] = useState('');
+  const [invite, setInvite] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (inApp && !server) return;
+    api<{ registration: typeof registration }>('/api/auth/config')
+      .then((c) => setRegistration(c.registration))
+      .catch(() => {});
+  }, [server]);
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    setError(null);
+    setBusy(true);
+    try {
+      if (inApp) setServerUrl(server);
+      const res = await api<{ token: string; user: User }>(
+        mode === 'signin' ? '/api/auth/login' : '/api/auth/register',
+        { body: mode === 'signin' ? { username, password } : { username, password, display_name: displayName, invite_code: invite } },
+      );
+      signIn(res.token, res.user);
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <main className="auth">
+      <form className="auth-card" onSubmit={submit}>
+        <div className="stack" style={{ gap: 16 }}>
+          <div className="auth-mark"><LogoMark /></div>
+          <div className="stack" style={{ gap: 4 }}>
+            <h1>Gym Tracker</h1>
+            <p className="muted">
+              {mode === 'signin' ? 'Sign in to log your sets.' : 'Create an account to start logging.'}
+            </p>
+          </div>
+        </div>
+
+        <div className="stack">
+          {inApp && (
+            <label className="field">
+              <span>Server address</span>
+              <input className="input" type="url" inputMode="url" placeholder="http://192.168.1.250:3930"
+                value={server} onChange={(e) => setServer(e.target.value)} onBlur={() => setServerUrl(server)} required />
+            </label>
+          )}
+          <label className="field">
+            <span>Username</span>
+            <input className="input" autoComplete="username" autoCapitalize="none" spellCheck={false}
+              value={username} onChange={(e) => setUsername(e.target.value)} required />
+          </label>
+          {mode === 'register' && (
+            <label className="field">
+              <span>Display name <span className="muted">(optional)</span></span>
+              <input className="input" autoComplete="name" value={displayName} onChange={(e) => setDisplayName(e.target.value)} />
+            </label>
+          )}
+          <label className="field">
+            <span>Password</span>
+            <input className="input" type="password" minLength={mode === 'register' ? 8 : undefined}
+              autoComplete={mode === 'signin' ? 'current-password' : 'new-password'}
+              value={password} onChange={(e) => setPassword(e.target.value)} required />
+          </label>
+          {mode === 'register' && registration === 'invite' && (
+            <label className="field">
+              <span>Invite code</span>
+              <input className="input" autoCapitalize="none" value={invite} onChange={(e) => setInvite(e.target.value)} required />
+            </label>
+          )}
+          {error && <p className="error" role="alert">{error}</p>}
+        </div>
+
+        <div className="stack">
+          <button className="btn primary large block" disabled={busy}>
+            {busy ? 'Please wait…' : mode === 'signin' ? 'Sign in' : 'Create account'}
+          </button>
+          {registration !== 'closed' && (
+            <button type="button" className="btn block" onClick={() => { setMode(mode === 'signin' ? 'register' : 'signin'); setError(null); }}>
+              {mode === 'signin' ? 'Create an account' : 'I already have an account'}
+            </button>
+          )}
+        </div>
+      </form>
+    </main>
+  );
+}

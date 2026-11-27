@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg id="Layer_1" xmlns="http://www.w3.org/2000/svg" version="1.1" viewBox="0 0 512 512">
+  <!-- Generator: Adobe Illustrator 30.8.2, SVG Export Plug-In . SVG Version: 2.1.4 Build 7)  -->
+  <defs>
+    <style>
+      .st0 {
+        stroke: #F7F8F8;
+        stroke-miterlimit: 13.8;
+        stroke-width: 22.43px;
+      }
+
+      .st0, .st1 {
+        fill: none;
+      }
+
+      .st1 {
+        stroke: #C44900;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        stroke-width: 28px;
+      }
+
+      .st2 {
+        fill: #08090A;
+      }
+
+      .st3 {
+        fill: #C44900;
+      }
+    </style>
+  </defs>
+  <rect class="st2" y="0" width="512" height="512" rx="115" ry="115"/>
+  <g id="icon">
+    <g>
+      <rect class="st0" x="301.71" y="108.49" width="101.79" height="101.79" rx="30.19" ry="30.19"/>
+      <rect class="st0" x="108.49" y="301.71" width="101.79" height="101.79" rx="30.19" ry="30.19"/>
+    </g>
+    <rect class="st3" x="97.28" y="97.28" width="124.21" height="124.21" rx="41.4" ry="41.4"/>
+    <rect class="st3" x="290.5" y="290.5" width="124.21" height="124.21" rx="41.4" ry="41.4"/>
+    <path class="st1" d="M159.38,159.38v55.21c0,27.6,13.8,41.4,41.4,41.4h110.41c27.6,0,41.4,13.8,41.4,41.4v55.21"/>
+  </g>
+</svg>

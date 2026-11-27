@@ -1,0 +1,22 @@
+services:
+  gymtracker:
+    build: .
+    image: gymtracker:latest
+    container_name: gymtracker
+    restart: unless-stopped
+    network_mode: bridge   # this host has no free subnets left for a new compose network
+    ports:
+      - "3930:3930"   # HTTP: web app and API (the Android app talks to this)
+      - "3931:3931"   # HTTPS, self-signed: needed for live camera scanning in phone browsers
+    environment:
+      # open | invite | closed
+      REGISTRATION: ${REGISTRATION:-open}
+      INVITE_CODE: ${INVITE_CODE:-}
+      # Addresses to put on the self-signed certificate
+      TLS_HOSTS: ${TLS_HOSTS:-192.168.1.250}
+      TZ: Europe/London
+    volumes:
+      - gymtracker-data:/data   # SQLite database and TLS certificate
+
+volumes:
+  gymtracker-data:

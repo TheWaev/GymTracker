@@ -1,0 +1,9 @@
+node_modules/
+dist/
+data/
+*.log
+.env
+# Raw phone photos keep GPS EXIF data
+*.heic
+src-tauri/target/
+*.tsbuildinfo
