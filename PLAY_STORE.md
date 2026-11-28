@@ -7,12 +7,13 @@ Written 28 November 2026 for version 0.1.0 (versionCode 1000). Nothing has been 
 | Step | State |
 | --- | --- |
 | Account deletion in the app and on the web | Done: Settings → Delete my account, and `/delete-account` |
-| Privacy policy page | Done as a **draft** at `/privacy`: review the wording |
+| Privacy policy page | Done as a **draft** on the Patch In Labs website (`patchinlabs.co.uk/repfoundry/privacy/`) and in the app at `/privacy`: review the wording |
+| Product website | Done and live: `patchinlabs.co.uk/repfoundry/` (main-website repository, `src/app/(repfoundry)`) |
 | Release signing from a key outside the repo | Done, needs your upload key (section 3) |
 | Release builds HTTPS-only | Done (plain HTTP only with `repfoundryCleartext=true`) |
 | Reviewer demo account | Script ready (section 7) |
 | Store listing copy and graphics | Done in `store-listing/` |
-| Public HTTPS server | **To do**: reverse proxy (section 1) |
+| Public HTTPS server | Done: `https://repfoundry.patchin.co.uk` through Cloudflare and Nginx Proxy Manager, invite-only, settings in `.env` |
 | Upload key, Play Console forms, testing tracks | **To do** (sections 3, 6, 8) |
 
 ## 1. Put the server online (reverse proxy)
@@ -20,12 +21,17 @@ Written 28 November 2026 for version 0.1.0 (versionCode 1000). Nothing has been 
 Point your reverse proxy at the container's HTTP port, `http://<home server>:3930`. Don't expose 3930 or 3931 directly. Example for Caddy:
 
 ```
-gym.example.co.uk {
+repfoundry.patchin.co.uk {
     reverse_proxy 192.168.1.250:3930
 }
 ```
 
 nginx needs `proxy_set_header Host $host; proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for; proxy_set_header X-Forwarded-Proto $scheme;`.
+
+**How it is set up now:**
+- **DNS:** a proxied `*.patchin.co.uk` A record, kept on the home IP by the `cloudflare-ddns` container.
+- **Proxy:** an Nginx Proxy Manager host for `repfoundry.patchin.co.uk` → `http://192.168.1.250:3930`, with the existing `*.patchin.co.uk` certificate and Force SSL. Don't put an access list (Authelia) on it, or the app can't reach its API.
+- **No CNAME to another zone:** don't point a `repfoundry` CNAME at `patchinlabs.co.uk`. Cloudflare can't follow it to a proxied name in a different zone, and the site shows error 1016.
 
 Then set these in `docker-compose.yml` (or a `.env` file beside it) and run `docker compose up -d`:
 
@@ -36,9 +42,9 @@ Then set these in `docker-compose.yml` (or a `.env` file beside it) and run `doc
 | `TRUST_PROXY` | the proxy's IP as the container sees it (e.g. `172.17.0.1`, or the proxy host's LAN IP) | Only the proxy may set the client IP, so the wrong-password limit can't be dodged |
 | `OPERATOR_NAME` | who runs it, e.g. `Patch In Labs` | Shown on the privacy and deletion pages |
 | `PRIVACY_CONTACT_EMAIL` | an address you read | Shown on the privacy and deletion pages; Play wants a contact |
-| `PUBLIC_URL` | `https://gym.example.co.uk` | Needed later for Google / Apple sign-in |
+| `PUBLIC_URL` | `https://repfoundry.patchin.co.uk` | Needed later for Google / Apple sign-in |
 
-Check: `https://<domain>/privacy` and `https://<domain>/delete-account` open without signing in.
+Check: `https://repfoundry.patchin.co.uk/delete-account` opens without signing in. The product website at `patchinlabs.co.uk/repfoundry/` links to it, so the two addresses must stay as they are, or change `APP_URL` in the website's `src/content/repfoundry.ts`.
 
 ## 2. Point the app at the public server
 
@@ -46,7 +52,7 @@ The address is baked into the build, and people can still change it on the sign-
 
 ```bash
 export ANDROID_HOME=$HOME/Android/Sdk NDK_HOME=$HOME/Android/Sdk/ndk/29.0.14206865
-VITE_API_URL=https://gym.example.co.uk npx tauri android build --aab --target aarch64
+VITE_API_URL=https://repfoundry.patchin.co.uk npx tauri android build --aab --target aarch64
 ```
 
 Release builds allow **HTTPS only**. To build a release that can reach a plain-HTTP server on the home network (sideloading only, not for Play), add `ORG_GRADLE_PROJECT_repfoundryCleartext=true`. Debug builds always allow plain HTTP.
@@ -84,7 +90,7 @@ Create app → name (see `store-listing/listing.md`), English (United Kingdom), 
 
 ## 6. App content forms (Policy → App content)
 
-- **Privacy policy:** `https://<domain>/privacy`.
+- **Privacy policy:** `https://patchinlabs.co.uk/repfoundry/privacy/` (set `DRAFT = false` in the website once reviewed).
 - **App access:** "All or some functionality is restricted". Add the demo account from section 7, with these instructions:
   > RepFoundry needs an account; please sign in with the username and password below. The server address is already filled in. To try the main feature without a gym QR code: Exercises → Weights → Leg Press → "Log sets on this machine", then log a set heavier than the last one and tap Finish workout to see the personal-best summary. Scanning: Scan → "Or enter the code on the machine" → type VSL602. Body weight is under the Body tab. Account deletion is under Settings (gear icon) → Delete my account.
 - **Ads:** No ads.
@@ -92,7 +98,7 @@ Create app → name (see `store-listing/listing.md`), English (United Kingdom), 
 - **Target audience:** 18 and over, so the app stays out of the Families programme.
 - **Health apps:** declare fitness and exercise tracking, and weight / body measurements (unverified for the exact category names). It isn't a medical device and gives no medical advice.
 - **Data safety:** section 9.
-- **Account deletion URL:** `https://<domain>/delete-account`.
+- **Account deletion URL:** `https://patchinlabs.co.uk/repfoundry/delete-account/`. It names the app and developer, gives the in-app, web and email routes, and says what is deleted and kept.
 - **Government apps / financial features / news:** no.
 
 ## 7. Reviewer demo account
@@ -132,8 +138,9 @@ IP addresses appear briefly in the server's logs and the wrong-password limiter.
 
 ## 10. Before you submit
 
-- [ ] Review the privacy policy wording at `/privacy` (it's a draft) and set `OPERATOR_NAME` and `PRIVACY_CONTACT_EMAIL`.
-- [ ] `REGISTRATION` is `invite` or `closed` on the public server.
+- [ ] Review the privacy policy on the website (fill in its [TO CONFIRM] items, set `DRAFT = false`) and the app's `/privacy`. `OPERATOR_NAME` and `PRIVACY_CONTACT_EMAIL` (admin@patchinlabs.co.uk) are set.
+- [x] DNS and a proxy host for `repfoundry.patchin.co.uk`, and the website's "Open the deletion page" button reaches its form.
+- [x] `REGISTRATION` is `invite` or `closed` on the public server.
 - [ ] Release build tested on a phone against the public server.
 - [ ] Demo account created; App access form filled in.
 - [ ] Store listing: contact email filled in, name decided (see `store-listing/listing.md`).

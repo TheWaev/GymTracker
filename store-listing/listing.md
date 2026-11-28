@@ -48,9 +48,9 @@ Also: log past workouts, keep "My setup" notes for each machine (seat height, pa
 
 ## Contact details
 
-- Email: **(required, to fill in: an address you read, shown publicly)**
-- Website: the public server address, optional
-- Privacy policy: `https://<your-domain>/privacy`
+- Email: admin@patchinlabs.co.uk (shown publicly; the same address the server and website give)
+- Website: `https://patchinlabs.co.uk/repfoundry/`
+- Privacy policy: `https://patchinlabs.co.uk/repfoundry/privacy/`
 
 ## Graphics (in this folder)
 
@@ -58,6 +58,7 @@ Also: log past workouts, keep "My setup" notes for each machine (seat height, pa
 | --- | --- | --- |
 | App icon | `play-icon-512.png` | 512 × 512, opaque, full square (Play rounds the corners). Twin flask mark |
 | Feature graphic | `feature-graphic.png` | 1024 × 500, no transparency |
-| Phone screenshots | `screenshot-1-insights.png` … `screenshot-6-body.png` | 1080 × 1920 (9:16) |
+| Phone screenshots (upload these) | `play-1-insights.png` … `play-6-body.png` | 1080 × 1920 (9:16), each with a caption above the screen |
+| Plain screenshots | `screenshot-1-insights.png` … `screenshot-6-body.png` | 1080 × 1920, no caption: the sources for the captioned set and the website |
 
 Screenshot order: insights, exercises, machine page, logging sets, personal best, body weight. They show a demo account with made-up data (`server/scripts/create-demo.mjs`); retake them the same way if the design changes.
