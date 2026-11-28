@@ -14,7 +14,22 @@ services:
       INVITE_CODE: ${INVITE_CODE:-}
       # Addresses to put on the self-signed certificate
       TLS_HOSTS: ${TLS_HOSTS:-192.168.1.250}
+      # off: don't look up Precor codes that aren't in the built-in catalogue
+      PRECOR_LOOKUP: ${PRECOR_LOOKUP:-on}
       TZ: Europe/London
+      # Behind a reverse proxy: the proxy's address, so only it can set the client IP (see PLAY_STORE.md)
+      TRUST_PROXY: ${TRUST_PROXY:-true}
+      # Shown on the privacy policy and account deletion pages
+      OPERATOR_NAME: ${OPERATOR_NAME:-}
+      PRIVACY_CONTACT_EMAIL: ${PRIVACY_CONTACT_EMAIL:-}
+      # The public https address (Google / Apple sign-in need it). Leave blank to hide those buttons.
+      PUBLIC_URL: ${PUBLIC_URL:-}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      APPLE_CLIENT_ID: ${APPLE_CLIENT_ID:-}          # the Services ID, e.g. uk.co.patchinlabs.repfoundry.web
+      APPLE_TEAM_ID: ${APPLE_TEAM_ID:-}
+      APPLE_KEY_ID: ${APPLE_KEY_ID:-}
+      APPLE_PRIVATE_KEY: ${APPLE_PRIVATE_KEY:-}      # contents of the .p8 key, with \n for line breaks
     volumes:
       - gymtracker-data:/data   # SQLite database and TLS certificate
 

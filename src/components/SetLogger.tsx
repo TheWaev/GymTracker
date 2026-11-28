@@ -4,7 +4,7 @@ import { KIND_LABELS } from '../format';
 
 export interface SetDraft { weight: number; reps: number; kind: SetKind; rpe: number | null; notes: string }
 
-function Stepper({ label, value, step, unit, onChange, decimals }: {
+export function Stepper({ label, value, step, unit, onChange, decimals }: {
   label: string; value: number; step: number; unit?: string; decimals: boolean; onChange: (v: number) => void;
 }) {
   const [text, setText] = useState<string | null>(null);

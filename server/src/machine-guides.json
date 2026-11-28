@@ -1,0 +1,219 @@
+{
+  "vsl204": {
+    "category": "Arms",
+    "muscles": "Biceps, Forearms",
+    "instructions": [
+      "Adjust the seat so your upper arms rest flat on the pad and your elbows line up with the pivot point (orange dot).",
+      "Grip the handles with your palms facing up.",
+      "Curl the handles towards your shoulders, keeping your upper arms on the pad.",
+      "Pause at the top, then lower slowly until your arms are almost straight. Don't let the weights touch."
+    ]
+  },
+  "vsl208": {
+    "category": "Arms",
+    "muscles": "Triceps",
+    "instructions": [
+      "Adjust the seat so your elbows line up with the pivot point (orange dot) and your upper arms rest on the pad.",
+      "Grip the handles and sit upright with your back against the pad.",
+      "Straighten your arms by pushing the handles down and away. Don't lock your elbows.",
+      "Return slowly until you feel a stretch in the back of your arms."
+    ]
+  },
+  "vsl215": {
+    "category": "Arms",
+    "muscles": "Triceps, Chest, Front shoulders",
+    "instructions": [
+      "Adjust the seat so the handles sit just below chest height when you're seated.",
+      "Sit with your back against the pad and grip the handles at your sides.",
+      "Press the handles down until your arms are straight. Keep your shoulders down and chest up.",
+      "Let the handles rise slowly until your elbows reach about 90°."
+    ]
+  },
+  "vsl310": {
+    "category": "Back",
+    "muscles": "Lats, Rhomboids, Rear shoulders, Biceps",
+    "instructions": [
+      "Adjust the seat so the handles are level with your chest.",
+      "Set the chest pad so you can just reach the handles with your arms fully extended.",
+      "Keep your chest against the pad and pull the handles towards your body, squeezing your shoulder blades together.",
+      "Return slowly until your arms are extended and you feel a stretch across your upper back."
+    ]
+  },
+  "vsl313": {
+    "category": "Back",
+    "muscles": "Lower back, Glutes",
+    "instructions": [
+      "Adjust the footplate or seat so the back pad sits across your upper back.",
+      "Sit with your feet flat on the platform and fasten the seat belt if fitted.",
+      "Cross your arms over your chest and push back through your hips until your body is upright or slightly past.",
+      "Return slowly, keeping your chin tucked and back neutral."
+    ]
+  },
+  "vsl314": {
+    "category": "Back",
+    "muscles": "Lats, Biceps, Rear shoulders",
+    "instructions": [
+      "Adjust the thigh pad so your thighs are held firmly with feet flat on the floor.",
+      "Reach up and grip the handles with your arms fully extended.",
+      "Pull the handles down towards your upper chest, leading with your elbows and keeping your chest up.",
+      "Squeeze at the bottom, then return slowly to a full stretch."
+    ]
+  },
+  "vsl315": {
+    "category": "Core",
+    "muscles": "Obliques, Abdominals",
+    "instructions": [
+      "Use the start-position lever to choose which side you're training and your range of motion.",
+      "Sit upright with your knees against the pads and hold the handles.",
+      "Rotate your torso using your core, keeping your hips and legs still.",
+      "Return slowly to the start. Train both sides with the same weight."
+    ]
+  },
+  "vsl324": {
+    "category": "Back",
+    "muscles": "Lats, Mid back, Biceps",
+    "instructions": [
+      "Adjust the seat so the handles line up with your lower chest or upper stomach.",
+      "Set the chest pad so you can just reach the handles with your arms extended.",
+      "Pull the handles towards your hips, keeping your elbows close to your sides and squeezing your shoulder blades.",
+      "Return slowly to a full stretch without rounding your shoulders."
+    ]
+  },
+  "vsl414": {
+    "category": "Chest",
+    "muscles": "Chest, Front shoulders, Triceps",
+    "instructions": [
+      "Adjust the seat so the handles line up with the middle of your chest.",
+      "If there's a foot-assist bar, push it to bring the handles forward to a safe starting position.",
+      "Press the handles forward until your arms are extended. Don't lock your elbows.",
+      "Return slowly until you feel a stretch across your chest, keeping your shoulders back against the pad."
+    ]
+  },
+  "vsl504": {
+    "category": "Shoulders",
+    "muscles": "Side shoulders",
+    "instructions": [
+      "Adjust the seat so your shoulders line up with the pivot points.",
+      "Place your arms against the pads and hold the handles lightly.",
+      "Raise your elbows out to the sides up to shoulder height.",
+      "Lower slowly under control."
+    ]
+  },
+  "vsl505": {
+    "category": "Chest",
+    "muscles": "Chest (fly), Rear shoulders (rear delt)",
+    "instructions": [
+      "Set the handle position: forward for pec fly, back for rear delt.",
+      "Adjust the seat so the handles are at shoulder height.",
+      "Pec fly: sit with your back to the pad and bring the handles together in front of you in a wide arc.",
+      "Rear delt: face the pad with your chest against it and pull the handles back and out in a wide arc.",
+      "Return slowly in both versions without letting the weights touch."
+    ]
+  },
+  "vsl515": {
+    "category": "Shoulders",
+    "muscles": "Front and side shoulders, Triceps",
+    "instructions": [
+      "Adjust the seat so the handles start at about shoulder height.",
+      "Sit with your back against the pad and grip the handles.",
+      "Press the handles overhead until your arms are extended. Don't lock your elbows.",
+      "Lower slowly back to shoulder height."
+    ]
+  },
+  "vsl602": {
+    "category": "Legs",
+    "muscles": "Quadriceps, Glutes, Hamstrings",
+    "instructions": [
+      "Adjust the seat back so your knees are bent to roughly 90° with feet on the platform.",
+      "Place feet flat, hip-width apart, in the middle of the footplate.",
+      "Grip the side handles and keep your back and head against the pad.",
+      "Press the platform away by extending your legs, driving through your heels. Don't lock your knees.",
+      "Return slowly under control until your knees are back to about 90°.",
+      "Keep your knees tracking in line with your toes throughout."
+    ]
+  },
+  "vsl605": {
+    "category": "Legs",
+    "muscles": "Quadriceps",
+    "instructions": [
+      "Adjust the back pad so your knees line up with the pivot point (orange dot).",
+      "Set the ankle pad so it sits on the front of your lower shins, just above your feet.",
+      "Hold the handles and straighten your legs in a smooth movement.",
+      "Pause at the top, then lower slowly without letting the weights touch."
+    ]
+  },
+  "vsl606": {
+    "category": "Legs",
+    "muscles": "Hamstrings, Calves",
+    "instructions": [
+      "Adjust the ankle roller so it sits just above your heels when lying face down.",
+      "Lie on the bench with your knees just off the edge, lined up with the pivot point (orange dot).",
+      "Hold the handles and keep your hips pressed into the pad.",
+      "Curl your heels towards your glutes in a smooth movement.",
+      "Pause briefly, then lower slowly to the start without letting the weights touch.",
+      "Avoid lifting your hips off the pad to complete the rep."
+    ]
+  },
+  "vsl618": {
+    "category": "Legs",
+    "muscles": "Glutes, Hamstrings",
+    "instructions": [
+      "Rest your chest on the pad and hold the handles.",
+      "Place one foot on the foot pad behind you, keeping the other leg on the platform.",
+      "Push the pad back by extending your hip, squeezing your glute. Keep your back flat.",
+      "Return slowly, then switch legs after your set."
+    ]
+  },
+  "vsl619": {
+    "category": "Legs",
+    "muscles": "Hamstrings",
+    "instructions": [
+      "Adjust the back pad so your knees line up with the pivot point (orange dot).",
+      "Set the lower leg pad so it rests on the back of your lower legs, just above your heels.",
+      "Lower the thigh pad so it holds your thighs firmly.",
+      "Curl your heels down and back as far as comfortable, then return slowly."
+    ]
+  },
+  "vsl620": {
+    "category": "Legs",
+    "muscles": "Adductors",
+    "instructions": [
+      "Set the starting range with the adjustment lever so you feel a gentle stretch, not a strain.",
+      "Sit upright with your back against the pad and place your inner knees against the leg pads.",
+      "Hold the handles and keep your torso still.",
+      "Squeeze your legs together in a controlled movement.",
+      "Pause, then let your legs open slowly back to the start position."
+    ]
+  },
+  "vsl621": {
+    "category": "Legs",
+    "muscles": "Abductors, Glutes",
+    "instructions": [
+      "Set the leg pads to the closed starting position.",
+      "Sit upright with your back against the pad and your outer knees against the leg pads.",
+      "Hold the handles and keep your torso still.",
+      "Push your legs outwards as far as comfortable in a controlled movement.",
+      "Pause, then bring your legs back together slowly without letting the weights touch."
+    ]
+  },
+  "vsl623": {
+    "category": "Legs",
+    "muscles": "Calves",
+    "instructions": [
+      "Adjust the seat so the balls of your feet are on the platform with your knees slightly bent.",
+      "Let your heels hang off the edge of the platform.",
+      "Push through the balls of your feet to extend your ankles as far as you can.",
+      "Lower your heels slowly for a full stretch."
+    ]
+  },
+  "vsl714": {
+    "category": "Core",
+    "muscles": "Abdominals",
+    "instructions": [
+      "Adjust the seat so the handles or chest pads sit at shoulder height.",
+      "Hold the handles and hook your feet under the rollers if fitted.",
+      "Crunch forward by tightening your abs and curling your torso. Don't pull with your arms.",
+      "Return slowly without letting the weights touch."
+    ]
+  }
+}

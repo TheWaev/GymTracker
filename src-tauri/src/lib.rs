@@ -8,5 +8,5 @@ pub fn run() {
 
     builder
         .run(tauri::generate_context!())
-        .expect("error while running Gym Tracker");
+        .expect("error while running RepFoundry");
 }

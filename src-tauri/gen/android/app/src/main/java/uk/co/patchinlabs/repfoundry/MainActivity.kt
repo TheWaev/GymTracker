@@ -1,4 +1,4 @@
-package uk.co.patchinlabs.gymtracker
+package uk.co.patchinlabs.repfoundry
 
 import android.os.Bundle
 import androidx.activity.enableEdgeToEdge

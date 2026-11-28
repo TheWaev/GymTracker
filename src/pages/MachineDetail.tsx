@@ -1,31 +1,25 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
-import { api, localWorkoutName, type Machine, type MachineSession } from '../api';
+import { api, localWorkoutName, type Machine, type MachineSession, type WorkoutSet } from '../api';
 import { useUser } from '../auth';
-import { EditIcon, ExternalIcon, PlusIcon } from '../components/Icons';
+import { ChevronRight, EditIcon, ExternalIcon, PlusIcon } from '../components/Icons';
+import { EQUIPMENT_LABEL, MachineIcon } from '../components/MachineIcons';
 import { Header } from '../components/Layout';
-import { bestSet, formatWeight, KIND_LABELS, relativeDay, toUnit } from '../format';
+import { MetricCard } from '../components/arc/MetricCard';
+import { Sparkline } from '../components/arc/Sparkline';
+import { bestSet, cardioSummary, distanceUnit, formatClock, formatWeight, KIND_LABELS, metresTo, relativeDay, toUnit } from '../format';
 
-function Sparkline({ values }: { values: number[] }) {
-  if (values.length < 2) return null;
-  const min = Math.min(...values), max = Math.max(...values);
-  const range = max - min || 1;
-  const points = values.map((v, i) => [(i / (values.length - 1)) * 100, 28 - ((v - min) / range) * 24] as const);
-  const d = points.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(2)},${y.toFixed(2)}`).join(' ');
-  const [lx, ly] = points[points.length - 1];
-  return (
-    <svg className="spark" viewBox="-2 0 104 32" preserveAspectRatio="none" role="img" aria-label="Top set weight over time">
-      <path d={d} />
-      <circle cx={lx} cy={ly} r="1.6" />
-    </svg>
-  );
+
+// A cardio session's totals across its entries.
+function totals(sets: WorkoutSet[]) {
+  return sets.reduce((t, s) => ({ seconds: t.seconds + (s.duration_s ?? 0), metres: t.metres + (s.distance_m ?? 0) }), { seconds: 0, metres: 0 });
 }
 
 export function MachineDetail() {
   const { id } = useParams();
   const user = useUser();
   const navigate = useNavigate();
-  const scanned = Boolean((useLocation().state as { scanned?: boolean } | null)?.scanned);
+  const { scanned, discovered, workoutId } = (useLocation().state ?? {}) as { scanned?: boolean; discovered?: boolean; workoutId?: number };
   const [machine, setMachine] = useState<Machine | null>(null);
   const [history, setHistory] = useState<MachineSession[]>([]);
   const [notes, setNotes] = useState('');
@@ -42,7 +36,8 @@ export function MachineDetail() {
     setBusy(true);
     try {
       const { workout_id, exercise_id } = await api<{ workout_id: number; exercise_id: number }>(
-        '/api/workouts/active/exercises', { body: { machine_id: Number(id), workout_name: localWorkoutName() } });
+        workoutId ? `/api/workouts/${workoutId}/exercises` : '/api/workouts/active/exercises',
+        { body: { machine_id: Number(id), workout_name: localWorkoutName() } });
       navigate(`/workouts/${workout_id}#exercise-${exercise_id}`);
     } catch (e) {
       setError((e as Error).message);
@@ -63,6 +58,13 @@ export function MachineDetail() {
   const allTime = bestSet(tops, user.unit);
   const last = sessions[0];
   const lastTop = last && bestSet(last.sets, user.unit);
+  const cardio = machine.kind === 'cardio';
+  const cardioTotals = sessions.map((s) => totals(s.sets));
+  const byDistance = cardioTotals.some((t) => t.metres > 0);
+  const longest = cardioTotals.reduce((best, t) => (byDistance ? t.metres > best.metres : t.seconds > best.seconds) ? t : best, { seconds: 0, metres: 0 });
+  const describe = (t: { seconds: number; metres: number }) => [
+    t.seconds ? formatClock(t.seconds) : '', t.metres ? `${Number(metresTo(t.metres, user.unit).toFixed(2))} ${distanceUnit(user.unit)}` : '',
+  ].filter(Boolean).join(' · ') || '–';
   const steps = (machine.instructions ?? '').split('\n').map((s) => s.trim()).filter(Boolean);
 
   return (
@@ -71,83 +73,100 @@ export function MachineDetail() {
         <Link to={`/machines/${machine.id}/edit`} className="icon-btn" aria-label="Edit machine" style={{ marginRight: -12 }}><EditIcon /></Link>
       } />
       <main className="page">
-        <div className="stack" style={{ gap: 6 }}>
-          <div className="row wrap" style={{ gap: 8 }}>
-            {scanned && <span className="badge good"><span className="lamp" />Scanned</span>}
-            {machine.category && <span className="badge">{machine.category}</span>}
+        <div className="row" style={{ alignItems: 'flex-start', gap: 16 }}>
+          <MachineIcon machine={machine} size="lg" />
+          <div className="stack grow" style={{ gap: 6 }}>
+            <div className="row wrap" style={{ gap: 8 }}>
+              {scanned && <span className="badge good"><span className="lamp" />Scanned</span>}
+              {discovered && <span className="badge">Added from Precor</span>}
+              {machine.equipment && <span className="badge">{EQUIPMENT_LABEL[machine.equipment]}</span>}
+              {machine.category && <span className="badge">{machine.category}</span>}
+            </div>
+            <h1>{machine.name}</h1>
+            {machine.muscles && <p className="muted">{machine.muscles}</p>}
           </div>
-          <h1>{machine.name}</h1>
-          <p className="muted">{[machine.brand, machine.model].filter(Boolean).join(' ')}</p>
         </div>
 
         <button className="btn accent large block" onClick={logSets} disabled={busy}>
-          <PlusIcon />Log sets on this machine
+          <PlusIcon />{workoutId ? 'Add to workout' : cardio ? 'Log a session' : machine.equipment ? 'Log sets' : 'Log sets on this machine'}
         </button>
         {error && <p className="error">{error}</p>}
 
         <section className="stack">
           <span className="label">Your numbers</span>
-          <div className="stat-row">
-            <div className="stat">
-              <span className="label">Last top set</span>
-              <span className="value">{lastTop ? formatWeight(lastTop.weight, lastTop.unit) : '–'}</span>
-              <span className="label">{lastTop ? `${lastTop.reps} reps` : 'No sessions'}</span>
+          {sessions.length === 0 ? (
+            <div className="arc-metric"><div className="arc-metric-top"><span>No sessions yet</span></div>
+              <p style={{ marginTop: 0 }}>Log {cardio ? 'a session' : 'some sets'} and your numbers will show here.</p></div>
+          ) : cardio ? (() => {
+            const lastT = cardioTotals[0];
+            const dist = (t: { metres: number }) => Math.round(metresTo(t.metres, user.unit) * 100) / 100;
+            const fmt2 = (n: number) => String(Number(n.toFixed(2)));
+            return (<>
+              <div className="arc-metrics">
+                <MetricCard label="Last session" value={byDistance ? dist(lastT) : Math.round(lastT.seconds / 60)} format={byDistance ? fmt2 : undefined}
+                  suffix={byDistance ? distanceUnit(user.unit) : 'min'} context={`${formatClock(lastT.seconds)} · ${relativeDay(last.started_at)}`} />
+                <MetricCard label={byDistance ? 'Furthest' : 'Longest'} value={byDistance ? dist(longest) : Math.round(longest.seconds / 60)}
+                  format={byDistance ? fmt2 : undefined} suffix={byDistance ? distanceUnit(user.unit) : 'min'} context={formatClock(longest.seconds)} />
+                <MetricCard label="Sessions" value={sessions.length} context={`Last ${relativeDay(last.started_at).toLowerCase()}`} />
+              </div>
+              {sessions.length >= 2 && (
+                <div className="arc-panel arc-spark-panel">
+                  <div className="arc-spark-caption"><span>{byDistance ? 'Distance' : 'Time'} per session</span><strong>{describe(lastT)}</strong></div>
+                  <Sparkline label={`${byDistance ? 'Distance' : 'Time'} over your last ${sessions.length} sessions`}
+                    values={cardioTotals.slice().reverse().map((t) => (byDistance ? t.metres : t.seconds))} />
+                </div>
+              )}
+            </>);
+          })() : (<>
+            <div className="arc-metrics">
+              {lastTop && <MetricCard label="Last top set" value={lastTop.weight} format={(n) => String(Number(n.toFixed(2)))} suffix={lastTop.unit}
+                context={`${lastTop.reps} reps · ${relativeDay(last.started_at)}`} />}
+              {allTime && <MetricCard label="Best" value={allTime.weight} format={(n) => String(Number(n.toFixed(2)))} suffix={allTime.unit}
+                change={tops.length > 1 && allTime === lastTop ? 'PB' : undefined} trend="up" context={`${allTime.reps} reps`} />}
+              <MetricCard label="Sessions" value={sessions.length} context={`Last ${relativeDay(last.started_at).toLowerCase()}`} />
             </div>
-            <div className="stat">
-              <span className="label">Best</span>
-              <span className="value">{allTime ? formatWeight(allTime.weight, allTime.unit) : '–'}</span>
-              <span className="label">{allTime ? `${allTime.reps} reps` : ' '}</span>
-            </div>
-            <div className="stat">
-              <span className="label">Sessions</span>
-              <span className="value">{sessions.length}</span>
-              <span className="label">{last ? relativeDay(last.started_at) : ' '}</span>
-            </div>
-          </div>
-          <Sparkline values={tops.slice().reverse().map((s) => toUnit(s.weight, s.unit, user.unit))} />
+            {tops.length >= 2 && (
+              <div className="arc-panel arc-spark-panel">
+                <div className="arc-spark-caption"><span>Top set per session</span><strong>{formatWeight(tops[0].weight, tops[0].unit)}</strong></div>
+                <Sparkline label={`Top set weight over your last ${tops.length} sessions`}
+                  values={tops.slice().reverse().map((s) => toUnit(s.weight, s.unit, user.unit))} />
+              </div>
+            )}
+          </>)}
         </section>
 
         <section className="stack">
           <label className="field">
             <span className="label">My setup</span>
-            <textarea className="input" placeholder="Seat position, pad height, range setting…" value={notes}
+            <textarea className="input" placeholder={cardio ? 'Seat height, favourite programme…' : machine.equipment ? 'Grip, stance, bench angle…' : 'Seat position, pad height, range setting…'} value={notes}
               onChange={(e) => { setNotes(e.target.value); setNotesSaved(false); }} onBlur={() => !notesSaved && saveNotes()}
               style={{ minHeight: 72 }} />
           </label>
         </section>
 
-        {machine.video_url && (
-          <section className="stack">
-            <span className="label">How to use it</span>
-            <div className="video">
-              <iframe src={machine.video_url} title={`${machine.name} instructions video`} loading="lazy"
-                allow="autoplay; fullscreen; picture-in-picture" allowFullScreen />
-            </div>
-          </section>
-        )}
-
-        {steps.length > 0 && (
-          <section className="card stack">
-            <h3>Instructions</h3>
-            <ol className="steps">{steps.map((s, i) => <li key={i}>{s}</li>)}</ol>
-          </section>
-        )}
-
-        <section className="card stack">
-          <h3>Machine details</h3>
-          <dl className="facts">
-            {machine.brand && <><dt className="label">Brand</dt><dd>{machine.brand}</dd></>}
-            {machine.model && <><dt className="label">Model</dt><dd>{machine.model}</dd></>}
-            {machine.muscles && <><dt className="label">Muscles</dt><dd>{machine.muscles}</dd></>}
-            {machine.weight_stack && <><dt className="label">Weight stack</dt><dd>{machine.weight_stack}</dd></>}
-            {machine.qr_value && <><dt className="label">QR code</dt><dd className="mono" style={{ wordBreak: 'break-all', fontSize: '0.8125rem' }}>{machine.qr_value}</dd></>}
-          </dl>
-          {machine.info_url && (
-            <a className="btn small" href={machine.info_url} target="_blank" rel="noreferrer" style={{ justifySelf: 'start' }}>
-              <ExternalIcon />Manufacturer page
-            </a>
-          )}
-        </section>
+        {/* Setup steps and machine details, folded away until needed. */}
+        <details className="card howto">
+          <summary>
+            <h3>How to use it</h3>
+            <span className="row" style={{ gap: 8 }}>
+              {steps.length > 0 && <span className="label">{steps.length} steps</span>}
+              <ChevronRight className="chev" />
+            </span>
+          </summary>
+          <div className="stack">
+            {steps.length > 0 && <ol className="steps">{steps.map((s, i) => <li key={i}>{s}</li>)}</ol>}
+            <dl className="facts">
+              {machine.brand && <><dt className="label">Brand</dt><dd>{machine.brand}</dd></>}
+              {machine.equipment && <><dt className="label">Equipment</dt><dd>{EQUIPMENT_LABEL[machine.equipment]}</dd></>}
+              {machine.weight_stack && <><dt className="label">Weight stack</dt><dd>{machine.weight_stack}</dd></>}
+            </dl>
+            {machine.info_url && (
+              <a className="btn small" href={machine.info_url} target="_blank" rel="noreferrer" style={{ justifySelf: 'start' }}>
+                <ExternalIcon />Manufacturer page
+              </a>
+            )}
+          </div>
+        </details>
 
         {sessions.length > 0 && (
           <section className="stack">
@@ -156,10 +175,12 @@ export function MachineDetail() {
               <Link key={s.id} to={`/workouts/${s.workout_id}`} className="card stack" style={{ textDecoration: 'none', gap: 8 }}>
                 <div className="spread">
                   <span style={{ fontWeight: 500 }}>{relativeDay(s.started_at)}</span>
-                  <span className="label">{s.sets.length} sets</span>
+                  <span className="label">{cardio ? describe(totals(s.sets)) : `${s.sets.length} sets`}</span>
                 </div>
                 <div className="row wrap mono" style={{ gap: '4px 12px', fontSize: '0.8125rem' }}>
-                  {s.sets.map((set) => (
+                  {s.sets.map((set) => cardio ? (
+                    <span key={set.id}>{cardioSummary(set, user.unit)}{set.level ? ` · L${set.level}` : ''}</span>
+                  ) : (
                     <span key={set.id} className={set.kind === 'warmup' ? 'muted' : undefined}
                       title={KIND_LABELS[set.kind]}>
                       {Number(set.weight.toFixed(2))}{set.unit} × {set.reps}{set.kind === 'drop' ? ' ↓' : set.kind === 'failure' ? ' F' : ''}

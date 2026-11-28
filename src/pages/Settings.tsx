@@ -1,8 +1,63 @@
-import { useState, type FormEvent } from 'react';
-import { api, inApp, serverUrl, type Unit, type User } from '../api';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { Link } from 'react-router-dom';
+import { api, inApp, serverUrl, type Provider, type Unit, type User } from '../api';
 import { useAuth, useUser } from '../auth';
+import { HeightInput } from '../components/HeightInput';
+import { AppleIcon, CheckIcon, GoogleIcon, TrashIcon } from '../components/Icons';
 import { Header } from '../components/Layout';
 import { applyTheme, getThemeSetting, type ThemeSetting } from '../theme';
+import { Switch } from '../components/Switch';
+
+// Delete my account (Google Play requires it in the app). Confirmed with the password, or the username
+// for accounts made through Google or Apple that have no password.
+function DeleteAccountSheet() {
+  const user = useUser();
+  const { signOut } = useAuth();
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [secret, setSecret] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  async function remove(e: FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setError(null);
+    try {
+      await api('/api/me', { method: 'DELETE', body: user.has_password ? { password: secret } : { confirm: secret } });
+      dialog.current?.close();
+      await signOut({ remote: false }); // the session went with the account
+    } catch (err) {
+      setError((err as Error).message);
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section id="delete" className="card stack">
+      <h3>Delete my account</h3>
+      <p className="muted" style={{ fontSize: '0.875rem' }}>Removes your account and everything you've logged, for good.</p>
+      <button className="btn danger" style={{ justifySelf: 'start' }} onClick={() => { setSecret(''); setError(null); dialog.current?.showModal(); }}>
+        <TrashIcon />Delete my account
+      </button>
+      <dialog ref={dialog} className="sheet" onClick={(e) => e.target === dialog.current && dialog.current?.close()}>
+        <form className="stack" onSubmit={remove}>
+          <h2>Delete your account?</h2>
+          <p>This deletes, straight away and for good, your account (@{user.username}), every workout, set and cardio session,
+            your weigh-ins and height, your machine setup notes, and any Google or Apple sign-in linked to it.</p>
+          <p className="muted" style={{ fontSize: '0.875rem' }}>Machines you added to the shared list stay for other members, without your name.</p>
+          <label className="field">
+            <span>{user.has_password ? 'Your password' : `Type your username (${user.username}) to confirm`}</span>
+            <input className="input" type={user.has_password ? 'password' : 'text'} autoComplete={user.has_password ? 'current-password' : 'off'}
+              autoCapitalize="none" value={secret} onChange={(e) => setSecret(e.target.value)} required />
+          </label>
+          {error && <p className="error" role="alert">{error}</p>}
+          <button className="btn danger block" disabled={busy || !secret}>Delete my account for good</button>
+          <button type="button" className="btn block" onClick={() => dialog.current?.close()}>Keep my account</button>
+        </form>
+      </dialog>
+    </section>
+  );
+}
 
 export function Settings() {
   const user = useUser();
@@ -12,6 +67,31 @@ export function Settings() {
   const [current, setCurrent] = useState('');
   const [next, setNext] = useState('');
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
+  const [providers, setProviders] = useState<Provider[]>([]);
+
+  useEffect(() => {
+    api<{ providers: Provider[] }>('/api/auth/config').then((c) => setProviders(c.providers ?? [])).catch(() => {});
+    // Back from connecting Google or Apple.
+    const params = new URLSearchParams(location.search);
+    const linked = params.get('linked');
+    const authError = params.get('auth_error');
+    if (!linked && !authError) return;
+    history.replaceState(null, '', location.pathname);
+    if (authError) setMessage({ ok: false, text: authError });
+    else {
+      setMessage({ ok: true, text: `${linked === 'google' ? 'Google' : 'Apple'} is connected. You can use it to sign in.` });
+      api<User>('/api/me').then(setUser).catch(() => {});
+    }
+  }, [setUser]);
+
+  async function connect(provider: Provider) {
+    try {
+      const { url } = await api<{ url: string }>(`/api/auth/oauth/${provider}/start`, { body: { link: true } });
+      location.href = url;
+    } catch (e) {
+      setMessage({ ok: false, text: (e as Error).message });
+    }
+  }
 
   async function save(body: Record<string, unknown>, success: string) {
     try {
@@ -24,7 +104,8 @@ export function Settings() {
 
   async function changePassword(e: FormEvent) {
     e.preventDefault();
-    await save({ current_password: current, new_password: next }, 'Password changed. Other devices have been signed out.');
+    await save({ current_password: current, new_password: next },
+      user.has_password ? 'Password changed. Other devices have been signed out.' : 'Password set.');
     setCurrent('');
     setNext('');
   }
@@ -45,39 +126,60 @@ export function Settings() {
           </label>
           <div className="field">
             <span>Weight unit for new sets</span>
-            <div className="segmented" role="group" aria-label="Weight unit">
-              {(['kg', 'lb'] as Unit[]).map((u) => (
-                <button key={u} aria-pressed={user.unit === u} onClick={() => save({ unit: u }, `New sets will be logged in ${u}.`)}>{u}</button>
-              ))}
-            </div>
+            <Switch label="Weight unit" value={user.unit} onChange={(u: Unit) => save({ unit: u }, `New sets will be logged in ${u}.`)}
+              options={[{ value: 'kg', label: 'kg' }, { value: 'lb', label: 'lb' }]} />
+          </div>
+          <div className="field">
+            <span>Height <span className="muted">(for BMI)</span></span>
+            <HeightInput valueCm={user.height_cm} onSave={(cm) => save({ height_cm: cm }, 'Height saved.')} />
           </div>
           <div className="field">
             <span>Theme</span>
-            <div className="segmented" role="group" aria-label="Theme">
-              {([['dark', 'Dark'], ['light', 'Light'], ['system', 'Match device']] as const).map(([value, label]) => (
-                <button key={value} aria-pressed={theme === value} onClick={() => { setTheme(value); applyTheme(value); }}>{label}</button>
-              ))}
-            </div>
+            <Switch label="Theme" value={theme} onChange={(t) => { setTheme(t); applyTheme(t); }}
+              options={[{ value: 'dark', label: 'Dark' }, { value: 'light', label: 'Light' }, { value: 'system', label: 'Match device' }]} />
           </div>
         </section>
 
+        {!inApp && providers.length > 0 && (
+          <section className="card stack">
+            <h3>Sign-in options</h3>
+            {providers.map((p) => (
+              <div key={p} className="spread">
+                <span className="row" style={{ gap: 10 }}>
+                  {p === 'google' ? <GoogleIcon className="brand-icon" width={18} /> : <AppleIcon className="brand-icon" width={18} />}
+                  {p === 'google' ? 'Google' : 'Apple'}
+                </span>
+                {user.identities.includes(p)
+                  ? <span className="badge good"><CheckIcon width={14} />Connected</span>
+                  : <button className="btn small" onClick={() => connect(p)}>Connect</button>}
+              </div>
+            ))}
+          </section>
+        )}
+
         <form className="card stack" onSubmit={changePassword}>
-          <h3>Change password</h3>
-          <label className="field">
-            <span>Current password</span>
-            <input className="input" type="password" autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} required />
-          </label>
+          <h3>{user.has_password ? 'Change password' : 'Set a password'}</h3>
+          {!user.has_password && <p className="muted">You signed up with Google or Apple. Add a password to sign in with your username too.</p>}
+          {user.has_password && (
+            <label className="field">
+              <span>Current password</span>
+              <input className="input" type="password" autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} required />
+            </label>
+          )}
           <label className="field">
             <span>New password</span>
             <input className="input" type="password" autoComplete="new-password" minLength={8} value={next} onChange={(e) => setNext(e.target.value)} required />
           </label>
-          <button className="btn" style={{ justifySelf: 'start' }}>Change password</button>
+          <button className="btn" style={{ justifySelf: 'start' }}>{user.has_password ? 'Change password' : 'Set password'}</button>
         </form>
 
         {message && <p className={message.ok ? 'muted' : 'error'} role="status">{message.text}</p>}
 
         {inApp && <p className="label">Server: {serverUrl()}</p>}
-        <button className="btn block" onClick={signOut}>Sign out</button>
+        <button className="btn block" onClick={() => signOut()}>Sign out</button>
+
+        <DeleteAccountSheet />
+        <p className="label" style={{ textAlign: 'center' }}><Link to="/privacy">Privacy policy</Link></p>
       </main>
     </>
   );

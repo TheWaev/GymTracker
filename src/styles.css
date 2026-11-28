@@ -150,7 +150,7 @@ a { color: var(--fg); text-underline-offset: 3px; }
   left: 0; right: 0; bottom: 0;
   z-index: 10;
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, 1fr);
   height: calc(var(--nav-height) + env(safe-area-inset-bottom));
   padding-bottom: env(safe-area-inset-bottom);
   background: var(--bg);
@@ -270,29 +270,6 @@ textarea.input { min-height: 96px; resize: vertical; line-height: 1.5; }
 .input::placeholder { color: var(--fg-subtle); }
 .error { color: var(--danger); font-size: 0.875rem; }
 
-.segmented {
-  display: inline-grid;
-  grid-auto-flow: column;
-  grid-auto-columns: 1fr;
-  gap: 2px;
-  padding: 3px;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-}
-.segmented button {
-  min-height: 38px;
-  padding: 0 12px;
-  border: 0;
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: var(--fg-muted);
-  font: inherit;
-  font-size: 0.875rem;
-  font-weight: 500;
-  cursor: pointer;
-}
-.segmented button[aria-pressed="true"] { background: var(--surface-3); color: var(--fg); }
 
 /* ---------- Badges and lamps ---------- */
 .badge {
@@ -372,7 +349,7 @@ textarea.input { min-height: 96px; resize: vertical; line-height: 1.5; }
   font-weight: 500;
   font-variant-numeric: tabular-nums;
 }
-.logger-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.logger-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: start; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .chip {
   min-height: 36px;
@@ -389,15 +366,6 @@ textarea.input { min-height: 96px; resize: vertical; line-height: 1.5; }
 .chip[aria-pressed="true"] { background: var(--primary-bg); color: var(--primary-fg); border-color: transparent; }
 
 /* ---------- Machine detail ---------- */
-.video {
-  position: relative;
-  aspect-ratio: 16 / 9;
-  border-radius: var(--radius);
-  overflow: hidden;
-  background: var(--surface-2);
-  border: 1px solid var(--line);
-}
-.video iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
 .steps { margin: 0; padding: 0; list-style: none; counter-reset: step; display: grid; gap: 12px; }
 .steps li { counter-increment: step; display: grid; grid-template-columns: 28px 1fr; gap: 8px; }
 .steps li::before {
@@ -411,12 +379,6 @@ textarea.input { min-height: 96px; resize: vertical; line-height: 1.5; }
 .facts { display: grid; grid-template-columns: auto 1fr; gap: 8px 16px; margin: 0; }
 .facts dt { margin: 0; }
 .facts dd { margin: 0; }
-.stat-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
-.stat { background: var(--surface); padding: 12px; display: grid; gap: 2px; }
-.stat .value { font-family: var(--font-mono); font-stretch: 87.5%; font-size: 1.125rem; font-weight: 500; font-variant-numeric: tabular-nums; }
-.spark { width: 100%; height: 64px; display: block; }
-.spark path { fill: none; stroke: var(--fg); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
-.spark circle { fill: var(--fg); }
 
 /* ---------- Scanner ---------- */
 .scanner {
@@ -457,6 +419,9 @@ textarea.input { min-height: 96px; resize: vertical; line-height: 1.5; }
   padding: 24px 16px calc(24px + env(safe-area-inset-bottom));
 }
 .auth-card { width: 100%; max-width: 400px; display: grid; gap: 24px; }
+.auth { grid-template-rows: 1fr auto; }
+.auth-footer { margin-top: 20px; color: var(--fg-muted); font-size: 0.8125rem; text-align: center; }
+.auth-footer a { color: var(--fg-muted); }
 .auth-mark {
   width: 56px; height: 56px;
   padding: 10px;
@@ -495,3 +460,444 @@ dialog.sheet::backdrop { background: rgba(0, 0, 0, 0.6); }
   border-radius: var(--radius);
   font-size: 0.9375rem;
 }
+
+.wrap-row { flex-wrap: wrap; }
+.table-view summary { cursor: pointer; }
+.table-view table { margin-top: 8px; }
+.hbars { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.hbars li { display: grid; grid-template-columns: 84px 1fr 32px; align-items: center; gap: 10px; font-size: 0.875rem; }
+.hbar-track { height: 12px; display: block; }
+.hbar { display: block; height: 100%; min-width: 4px; background: var(--arc-bar-rest); border-radius: 0 4px 4px 0; transform-origin: left; animation: arc-grow-x var(--duration-spring) var(--ease-spring) both; }
+@keyframes arc-grow-x { from { transform: scaleX(0); } }
+@media (prefers-reduced-motion: reduce) { .hbar { animation: none; } }
+.hbar-value { text-align: right; color: var(--fg-muted); }
+.pb-tag {
+  font-family: var(--font-mono);
+  font-stretch: 87.5%;
+  font-size: 0.6875rem;
+  font-weight: 500;
+  color: var(--accent-text);
+  background: var(--accent-soft);
+  border-radius: var(--radius-pill);
+  padding: 2px 8px;
+}
+
+/* ---------- Special effects (Magic UI style, brand colours) ---------- */
+.shine { position: relative; }
+.shine::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1.5px;
+  background-image: radial-gradient(transparent, transparent, #C44900, #FF7A2E, #F7F8F8, transparent, transparent);
+  background-size: 300% 300%;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  animation: shine 14s linear infinite;
+  pointer-events: none;
+}
+@keyframes shine {
+  0% { background-position: 0% 0%; }
+  50% { background-position: 100% 100%; }
+  100% { background-position: 0% 0%; }
+}
+
+/* A light travelling round the in-progress workout card, like Magic UI's border beam. */
+@property --beam-angle { syntax: '<angle>'; initial-value: 0deg; inherits: false; }
+.live-card { position: relative; border-color: var(--line-strong); }
+.live-card::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 1.5px;
+  background: conic-gradient(from var(--beam-angle), transparent 0 65%, var(--accent) 85%, var(--accent-text) 92%, transparent 100%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  animation: beam 4s linear infinite;
+  pointer-events: none;
+}
+@keyframes beam { to { --beam-angle: 360deg; } }
+
+.fade-up { animation: fade-up 500ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+@keyframes fade-up { from { opacity: 0; transform: translateY(8px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .shine::before, .live-card::before, .fade-up { animation: none; }
+  .live-card { border-color: var(--accent); }
+  .live-card::before { display: none; }
+}
+
+/* ---------- Auth card ---------- */
+.auth-card.card { padding: 28px 24px; border-radius: var(--radius-lg); }
+.divider { display: flex; align-items: center; gap: 12px; color: var(--fg-muted); font-size: 0.8125rem; }
+.divider::before, .divider::after { content: ''; flex: 1; height: 1px; background: var(--line-strong); }
+.btn .brand-icon { width: 18px; height: 18px; }
+
+/* PB celebration */
+.celebration { display: grid; gap: 16px; padding: 24px 20px; border-radius: var(--radius-lg); background: var(--surface-2); }
+
+/* ---------- Body ---------- */
+.bmi-scale { margin-top: 8px; }
+.bmi-track { position: relative; height: 6px; border-radius: var(--radius-pill); background: var(--surface-3); }
+.bmi-break { position: absolute; top: -2px; width: 2px; height: 10px; margin-left: -1px; background: var(--bg); }
+.bmi-marker { position: absolute; top: 50%; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; background: var(--fg); box-shadow: 0 0 0 2px var(--surface); }
+.bmi-labels { position: relative; height: 14px; margin-top: 4px; }
+.bmi-labels .tick { position: absolute; transform: translateX(-50%); font-family: var(--font-mono); font-stretch: 87.5%; font-size: 9px; color: var(--fg-muted); }
+
+/* ---------- Machine icons ---------- */
+.machine-icon {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 40px; height: 40px;
+  border-radius: 10px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  color: var(--fg);
+}
+.machine-icon svg { width: 22px; height: 22px; }
+.machine-icon.sm { width: 32px; height: 32px; border-radius: 8px; }
+.machine-icon.sm svg { width: 18px; height: 18px; }
+.machine-icon.lg { width: 64px; height: 64px; border-radius: 16px; }
+.machine-icon.lg svg { width: 36px; height: 36px; }
+
+/* ---------- Collapsible "How to use it" ---------- */
+details.howto > summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+  cursor: pointer;
+}
+details.howto > summary::-webkit-details-marker { display: none; }
+details.howto > summary .chev { width: 20px; height: 20px; color: var(--fg-muted); transition: transform 160ms; }
+details.howto[open] > summary .chev { transform: rotate(90deg); }
+details.howto[open] > summary { margin-bottom: 12px; }
+details.howto .facts { padding-top: 16px; border-top: 1px solid var(--line); }
+
+/* ---------- Switch: based on Arc UI's Segmented control and Tabs (uiarc.dev), in Patch In Labs colours ---------- */
+:root, :root[data-theme="dark"] {
+  --switch-tray: var(--surface);
+  --switch-pill: var(--surface-3);
+  --switch-shadow: 0 1px 2px rgba(0, 0, 0, 0.35), 0 0 0 0.5px rgba(0, 0, 0, 0.4);
+  --ease-standard: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-enter: cubic-bezier(0.16, 1, 0.3, 1);
+}
+:root[data-theme="light"] {
+  --switch-tray: var(--surface-2);
+  --switch-pill: #FFFFFF;
+  --switch-shadow: 0 1px 2px rgba(10, 10, 11, 0.08), 0 1px 1px rgba(10, 10, 11, 0.04);
+}
+.switch {
+  display: inline-flex;
+  min-width: 0;
+  max-width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--switch-tray);
+}
+.switch:not(.block) { justify-self: start; align-self: start; width: fit-content; }
+.switch.block { display: flex; width: 100%; }
+.switch-track {
+  --fade-start: 0px;
+  --fade-end: 0px;
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  gap: 2px;
+  padding: 3px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  border-radius: inherit;
+  scrollbar-width: none;
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--fade-start), #000 calc(100% - var(--fade-end)), transparent);
+  mask-image: linear-gradient(to right, transparent, #000 var(--fade-start), #000 calc(100% - var(--fade-end)), transparent);
+}
+.switch-track::-webkit-scrollbar { display: none; }
+.switch-track[data-fade-start] { --fade-start: 20px; }
+.switch-track[data-fade-end] { --fade-end: 20px; }
+.switch-selection {
+  position: absolute;
+  z-index: -1;
+  top: 3px; bottom: 3px; left: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: 14px;
+  background: var(--switch-pill);
+  box-shadow: var(--switch-shadow);
+  will-change: transform, width;
+}
+/* Arc's "morph" spring: 0.3s, no bounce. */
+.switch-selection.glide { transition: transform 300ms var(--ease-standard), width 300ms var(--ease-standard); }
+.switch button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  color: var(--fg-muted);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: color 150ms var(--ease-standard);
+}
+.switch.block button { flex: 1 1 0; min-width: max-content; }
+.switch.sm button { min-height: 30px; font-size: 0.8125rem; }
+@media (hover: hover) and (pointer: fine) { .switch button:hover { color: var(--fg); } }
+.switch button:active, .switch button[aria-pressed="true"] { color: var(--fg); }
+.switch button:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+.switch-label { position: relative; z-index: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.switch-label svg { width: 16px; height: 16px; }
+@media (max-width: 380px) { .switch button { padding: 0 10px; } }
+
+/* Content under a switch slides in from the side the selection moved towards (Arc UI Tabs). */
+.switch-panel { animation: switch-in 300ms var(--ease-enter) both; }
+@keyframes switch-in { from { opacity: 0; transform: translateX(calc(var(--dir, 0) * 8px)); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .switch-selection.glide, .switch button { transition: none; }
+  .switch-panel { animation: switch-fade 100ms linear both; }
+  @keyframes switch-fade { from { opacity: 0; } }
+}
+
+/* Pictograms: the person in full colour, the machine dimmed, drawn larger than line icons. */
+.machine-icon .mi-machine { opacity: 0.5; }
+.machine-icon svg { width: 26px; height: 26px; }
+.machine-icon.sm svg { width: 22px; height: 22px; }
+.machine-icon.lg svg { width: 44px; height: 44px; }
+
+/* ---------- Arc UI charts and figures (uiarc.dev), in Patch In Labs colours ---------- */
+:root, :root[data-theme="dark"] {
+  --arc-accent: var(--fg);
+  --arc-raised: var(--surface-3);
+  --arc-bar-rest: color-mix(in oklab, var(--arc-accent) 76%, var(--surface));
+  --arc-bar-dim: color-mix(in oklab, var(--arc-accent) 34%, var(--surface));
+  --shadow-resting: 0 1px 2px rgba(0, 0, 0, 0.18);
+  --shadow-floating: 0 22px 55px rgba(0, 0, 0, 0.34), 0 3px 10px rgba(0, 0, 0, 0.2);
+  /* Arc's critically damped spring as a CSS curve (440ms), and its other timings */
+  --ease-spring: linear(0, 0.0213, 0.0739, 0.1443, 0.2235, 0.305, 0.3849, 0.4606, 0.5305, 0.594, 0.6508, 0.7011, 0.7452, 0.7836, 0.8168, 0.8454, 0.8699, 0.8907, 0.9084, 0.9234, 0.9361, 0.9467, 0.9557, 0.9632, 0.9694, 0.9747, 0.979, 0.9826, 0.9857, 0.9882, 0.9902, 0.992, 0.9934, 0.9946, 0.9955, 0.9963, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --duration-spring: 440ms;
+  --duration-draw: 630ms;
+}
+:root[data-theme="light"] {
+  --arc-raised: #FFFFFF;
+  --arc-bar-rest: color-mix(in oklab, var(--arc-accent) 62%, var(--surface));
+  --arc-bar-dim: color-mix(in oklab, var(--arc-accent) 24%, var(--surface));
+  --shadow-resting: 0 1px 2px rgba(0, 0, 0, 0.035);
+  --shadow-floating: 0 20px 48px rgba(0, 0, 0, 0.105), 0 3px 10px rgba(0, 0, 0, 0.045);
+}
+
+/* Panels around Arc figures */
+.arc-panel {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--surface);
+  box-shadow: var(--shadow-resting);
+}
+.arc-panel-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+
+/* Odometer (Animated counter) */
+.odometer { display: inline-flex; align-items: flex-start; white-space: nowrap; font-variant-numeric: tabular-nums; line-height: 1; }
+.odo-column {
+  /* Each wheel shows exactly one digit cell; the cell is a touch taller than the glyph so nothing clips,
+     and the edges feather so a turning digit fades in and out, as in Arc's counter. */
+  --cell: 1.15em;
+  position: relative;
+  display: inline-block;
+  overflow: hidden;
+  height: var(--cell);
+  margin-block: calc((1em - var(--cell)) / 2);
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 0.12em, #000 calc(100% - 0.12em), transparent);
+  mask-image: linear-gradient(to bottom, transparent, #000 0.12em, #000 calc(100% - 0.12em), transparent);
+}
+.odo-sizer { visibility: hidden; display: block; height: var(--cell); line-height: var(--cell); }
+.odo-wheel {
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  display: flex;
+  flex-direction: column;
+  text-align: center;
+  transition: transform var(--duration-spring) var(--ease-spring);
+}
+.odo-wheel > span { display: block; height: var(--cell); line-height: var(--cell); }
+
+/* Metric card */
+.arc-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+/* On phones (two per row) an odd last card takes the full row instead of sitting alone. */
+@media (max-width: 519px) { .arc-metrics > :last-child:nth-child(odd) { grid-column: 1 / -1; } }
+.arc-metric {
+  min-width: 0;
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--surface);
+  box-shadow: var(--shadow-resting);
+}
+.arc-metric-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 26px; margin-bottom: 18px; }
+.arc-metric-top span { color: var(--fg-muted); font-size: 0.8125rem; }
+.arc-metric-top small {
+  flex: none;
+  padding: 3px 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  color: var(--fg-muted);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  animation: arc-pop 200ms var(--ease-spring) both;
+}
+.arc-metric-top small[data-trend] { border-color: transparent; }
+.arc-metric-top small[data-trend="up"] { background: color-mix(in oklab, var(--good) 12%, transparent); color: var(--good); }
+.arc-metric-top small[data-trend="down"], .arc-metric-top small[data-trend="flat"] { background: color-mix(in oklab, var(--fg) 7%, transparent); }
+@keyframes arc-pop { from { opacity: 0; transform: scale(0.96); } }
+.arc-metric-value, .arc-value {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 1.75rem;
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+.arc-unit { color: var(--fg-muted); font-size: 0.9375rem; font-weight: 400; letter-spacing: -0.01em; }
+.arc-metric p, .arc-metric-context { margin: 12px 0 0; color: var(--fg-muted); font-size: 0.8125rem; line-height: 1.4; }
+
+/* Bar chart and line chart */
+.arc-bar-chart, .arc-line-chart { display: grid; gap: 20px; min-width: 0; margin: 0; }
+.arc-readout { display: grid; gap: 2px; }
+.arc-kind { color: var(--fg-muted); font-size: 0.8125rem; line-height: 1.4; min-height: 1.4em; }
+.arc-chart { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 52px; grid-template-rows: auto 26px; min-width: 0; }
+.arc-line-chart .arc-chart { grid-template-columns: minmax(0, 1fr) 48px; }
+.arc-plot { position: relative; grid-area: 1 / 1; min-width: 0; outline: none; touch-action: pan-y; user-select: none; border-radius: 7px; }
+.arc-plot:focus-visible { outline: 2px solid var(--focus); outline-offset: 4px; }
+.arc-area { position: absolute; left: 0; right: 0; bottom: 0; }
+.arc-grid, .arc-baseline, .arc-mean { position: absolute; left: 0; right: 0; height: 0; border-top: 1px solid var(--line); transition: bottom var(--duration-spring) var(--ease-spring); }
+.arc-baseline { bottom: 0; border-top-color: var(--line-strong); }
+.arc-mean { border-top: 1px dashed var(--fg-muted); opacity: 0.8; z-index: 1; }
+.arc-bars { position: absolute; inset: 0; display: flex; align-items: flex-end; }
+.arc-slot { flex: 1; height: 100%; display: flex; align-items: flex-end; justify-content: center; }
+.arc-bar {
+  display: block;
+  width: min(28px, 58%);
+  border-radius: 4px 4px 0 0;
+  background: var(--arc-bar-rest);
+  transform-origin: bottom;
+  transition: transform var(--duration-spring) var(--ease-spring), height var(--duration-spring) var(--ease-spring), background-color 150ms var(--ease-standard);
+}
+.arc-chart[data-scrubbing] .arc-bar { background: var(--arc-bar-dim); }
+.arc-chart .arc-bar[data-active] { background: var(--arc-accent); }
+.arc-cursor { position: absolute; top: -12px; bottom: 0; width: 0; border-left: 1px solid var(--line-strong); transition: left 200ms var(--ease-spring); pointer-events: none; }
+.arc-gutter { position: relative; grid-area: 1 / 2; min-width: 0; }
+.arc-tick {
+  position: absolute;
+  left: 10px;
+  height: 0;
+  color: var(--fg-muted);
+  font-size: 0.75rem;
+  line-height: 0;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  transition: bottom var(--duration-spring) var(--ease-spring);
+}
+.arc-mean-label { color: var(--fg); font-weight: 500; }
+.arc-axis { position: relative; grid-area: 2 / 1; min-width: 0; }
+.arc-axis-label { position: absolute; top: 8px; transform: translateX(-50%); color: var(--fg-muted); font-size: 0.75rem; line-height: 1; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.arc-axis-label.start { transform: none; }
+.arc-axis-label.end { transform: none; }
+
+/* SVG parts of the line chart */
+.arc-svg { display: block; overflow: visible; }
+.arc-svg-grid { stroke: var(--line); stroke-width: 1; shape-rendering: crispEdges; }
+.arc-svg-baseline, .arc-svg-crosshair { stroke: var(--line-strong); stroke-width: 1; shape-rendering: crispEdges; }
+.arc-svg-line {
+  fill: none;
+  stroke: var(--arc-accent);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  transition: stroke-dashoffset var(--duration-draw) var(--ease-in-out);
+}
+.arc-svg-area { fill: color-mix(in oklab, var(--arc-accent) 9%, transparent); }
+.arc-reveal { transform-origin: left; transition: transform var(--duration-draw) var(--ease-in-out); }
+.arc-svg-dot { fill: var(--arc-accent); stroke: var(--surface); stroke-width: 2; transition: cx 200ms var(--ease-spring), cy 200ms var(--ease-spring); }
+.arc-svg-dot[data-rest] { opacity: 0; animation: arc-dot-in 150ms var(--ease-standard) var(--duration-draw) forwards; }
+@keyframes arc-dot-in { to { opacity: 1; } }
+.arc-tooltip {
+  position: absolute;
+  top: 0; left: 0;
+  z-index: 2;
+  display: grid;
+  gap: 4px;
+  min-width: 140px;
+  max-width: min(220px, 100%);
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--arc-raised);
+  box-shadow: var(--shadow-floating);
+  opacity: 0;
+  scale: 0.96;
+  pointer-events: none;
+  transition: opacity 150ms var(--ease-standard), scale 150ms var(--ease-standard), transform 200ms var(--ease-spring);
+}
+.arc-chart[data-scrubbing] .arc-tooltip { opacity: 1; scale: 1; }
+.arc-tip-title { margin: 0 0 2px; color: var(--fg-muted); font-size: 0.75rem; line-height: 1.4; white-space: nowrap; }
+.arc-tip-row { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 0.8125rem; line-height: 1.4; }
+.arc-tip-swatch { width: 10px; height: 2.5px; flex: none; border-radius: 2px; background: var(--arc-accent); }
+.arc-tip-name { flex: 1; min-width: 0; overflow: hidden; color: var(--fg-muted); text-overflow: ellipsis; white-space: nowrap; }
+.arc-tip-value { flex: none; margin-left: 8px; color: var(--fg); font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* Sparkline */
+.arc-sparkline-box { min-height: 52px; }
+.arc-sparkline { display: block; overflow: visible; color: var(--arc-accent); }
+.arc-spark-baseline { stroke: var(--line); stroke-width: 1; }
+.arc-spark-area { fill: color-mix(in oklab, currentColor 9%, transparent); transition: opacity var(--duration-draw) var(--ease-in-out); }
+.arc-spark-line {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  transition: stroke-dashoffset var(--duration-draw) var(--ease-in-out);
+}
+.arc-spark-end { fill: none; stroke: currentColor; stroke-linecap: round; transition: stroke-width 200ms var(--ease-spring), opacity 150ms var(--ease-standard); }
+
+@media (prefers-reduced-motion: reduce) {
+  .odo-wheel, .arc-bar, .arc-grid, .arc-baseline, .arc-mean, .arc-tick, .arc-cursor, .arc-svg-line, .arc-reveal, .arc-svg-dot,
+  .arc-tooltip, .arc-spark-line, .arc-spark-area, .arc-spark-end { transition: none; }
+  .arc-svg-dot[data-rest], .arc-metric-top small { animation: none; opacity: 1; }
+}
+.arc-spark-panel { gap: 12px; }
+.arc-spark-caption { display: flex; align-items: baseline; gap: 8px; color: var(--fg-muted); font-size: 0.8125rem; }
+.arc-spark-caption strong { margin-left: auto; color: var(--fg); font-size: 1.0625rem; font-weight: 500; font-variant-numeric: tabular-nums; }
+
+/* ---------- Public pages (privacy policy, account deletion) ---------- */
+.public-page { min-height: 100dvh; padding-bottom: calc(24px + env(safe-area-inset-bottom)); }
+.prose { max-width: 680px; gap: 12px; }
+.prose h1 { margin-bottom: 4px; }
+.prose h2 { margin-top: 12px; font-size: 1.125rem; }
+.prose ul { margin: 0; padding-left: 1.25rem; display: grid; gap: 6px; }
+.prose p, .prose li { color: var(--fg); line-height: 1.6; }
+.prose p.muted { color: var(--fg-muted); }
+.btn.danger.block { border-color: color-mix(in oklab, var(--danger) 45%, transparent); }

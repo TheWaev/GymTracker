@@ -5,7 +5,8 @@ interface AuthState {
   user: User | null;
   loading: boolean;
   signIn: (token: string, user: User) => void;
-  signOut: () => Promise<void>;
+  /** Ends the session on the server too, unless it's already gone (e.g. after deleting the account). */
+  signOut: (options?: { remote?: boolean }) => Promise<void>;
   setUser: (user: User) => void;
 }
 
@@ -25,8 +26,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const signIn = useCallback((token: string, u: User) => { setToken(token); setUser(u); }, []);
-  const signOut = useCallback(async () => {
-    await api('/api/auth/logout', { method: 'POST', body: {} }).catch(() => {});
+  const signOut = useCallback(async ({ remote = true }: { remote?: boolean } = {}) => {
+    if (remote) await api('/api/auth/logout', { method: 'POST', body: {} }).catch(() => {});
     setToken(null);
     setUser(null);
   }, []);

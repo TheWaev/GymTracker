@@ -1,0 +1,127 @@
+[
+  {
+    "code": "dpl543",
+    "name": "Decline Chest Press",
+    "media_id": "4v6cc9bs6k"
+  },
+  {
+    "code": "rsl204",
+    "name": "Biceps Curl",
+    "media_id": "dalxy2n2c0"
+  },
+  {
+    "code": "rsl208",
+    "name": "Triceps Extension",
+    "media_id": "gfqhwypyr3"
+  },
+  {
+    "code": "rsl215",
+    "name": "Seated Dip",
+    "media_id": "roi883cw5m"
+  },
+  {
+    "code": "vsl204",
+    "name": "Biceps Curl",
+    "media_id": "dalxy2n2c0"
+  },
+  {
+    "code": "vsl208",
+    "name": "Triceps Extension",
+    "media_id": "gfqhwypyr3"
+  },
+  {
+    "code": "vsl215",
+    "name": "Seated Dip",
+    "media_id": "roi883cw5m"
+  },
+  {
+    "code": "vsl310",
+    "name": "Diverging Seated Row",
+    "media_id": "w7ouktclm8"
+  },
+  {
+    "code": "vsl313",
+    "name": "Back Extension",
+    "media_id": "bhp7nl1klv"
+  },
+  {
+    "code": "vsl314",
+    "name": "Diverging Lat Pulldown",
+    "media_id": "n9pvlrexfm"
+  },
+  {
+    "code": "vsl315",
+    "name": "Rotary Torso",
+    "media_id": "veafc7ofov"
+  },
+  {
+    "code": "vsl324",
+    "name": "Diverging Low Row",
+    "media_id": "gelqpefyq4"
+  },
+  {
+    "code": "vsl414",
+    "name": "Converging Chest Press",
+    "media_id": "d0wyhne2vn"
+  },
+  {
+    "code": "vsl504",
+    "name": "Lateral Raise",
+    "media_id": "7izy282kng"
+  },
+  {
+    "code": "vsl505",
+    "name": "Rear Delt-Pec Fly",
+    "media_id": "en943d93x4"
+  },
+  {
+    "code": "vsl515",
+    "name": "Converging Shoulder Press",
+    "media_id": "evphdd72yl"
+  },
+  {
+    "code": "vsl602",
+    "name": "Leg Press",
+    "media_id": "i4uhxas9rf"
+  },
+  {
+    "code": "vsl605",
+    "name": "Leg Extension",
+    "media_id": "vckhiw9ek3"
+  },
+  {
+    "code": "vsl606",
+    "name": "Prone Leg Curl",
+    "media_id": "zu9dpg4oyq"
+  },
+  {
+    "code": "vsl618",
+    "name": "Glute Extension",
+    "media_id": "6r7mmimp1d"
+  },
+  {
+    "code": "vsl619",
+    "name": "Seated Leg Curl",
+    "media_id": "ep8ckuaxbf"
+  },
+  {
+    "code": "vsl620",
+    "name": "Inner Thigh",
+    "media_id": "ponwqylzj3"
+  },
+  {
+    "code": "vsl621",
+    "name": "Outer Thigh",
+    "media_id": "52ufip68g8"
+  },
+  {
+    "code": "vsl623",
+    "name": "Seated Calf Extension",
+    "media_id": "qewtcufqkz"
+  },
+  {
+    "code": "vsl714",
+    "name": "Abdominal Crunch",
+    "media_id": "l6yn5geext"
+  }
+]

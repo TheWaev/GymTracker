@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { api, ApiError, inApp, type Machine } from '../api';
 import { CameraIcon, PlusIcon } from '../components/Icons';
 import { Header } from '../components/Layout';
 import { decodeImageFile, LiveScanner } from '../components/QrScanner';
 
-type Status = { kind: 'idle' } | { kind: 'looking' } | { kind: 'unknown'; value: string } | { kind: 'error'; message: string };
+type Status = { kind: 'idle' } | { kind: 'looking' } | { kind: 'unknown'; value: string; message: string } | { kind: 'error'; message: string };
 
 // Native apps use the platform scanner; this throws on desktop, where we fall back to the web camera.
 async function nativeScan(): Promise<string | null> {
@@ -19,6 +19,8 @@ async function nativeScan(): Promise<string | null> {
 
 export function Scan() {
   const navigate = useNavigate();
+  // Set when scanning from a workout page, so the machine is added to that workout (which may be back-dated).
+  const workoutId = Number(useSearchParams()[0].get('workout')) || undefined;
   const [status, setStatus] = useState<Status>({ kind: 'idle' });
   const [code, setCode] = useState('');
   const [useLive, setUseLive] = useState(!inApp && window.isSecureContext && Boolean(navigator.mediaDevices));
@@ -27,13 +29,13 @@ export function Scan() {
   const lookup = useCallback(async (value: string) => {
     setStatus({ kind: 'looking' });
     try {
-      const m = await api<Machine>(`/api/machines/lookup?qr=${encodeURIComponent(value)}`);
-      navigate(`/machines/${m.id}`, { replace: true, state: { scanned: true } });
+      const m = await api<Machine>('/api/machines/scan', { body: { qr: value } });
+      navigate(`/machines/${m.id}`, { replace: true, state: { scanned: true, discovered: m.discovered, workoutId } });
     } catch (err) {
-      if (err instanceof ApiError && err.status === 404) setStatus({ kind: 'unknown', value });
+      if (err instanceof ApiError && err.status === 404) setStatus({ kind: 'unknown', value, message: err.message });
       else setStatus({ kind: 'error', message: (err as Error).message });
     }
-  }, [navigate]);
+  }, [navigate, workoutId]);
 
   const onCameraError = useCallback((message: string) => {
     setUseLive(false);
@@ -75,12 +77,13 @@ export function Scan() {
 
   return (
     <>
-      <Header title="Scan a machine" />
+      <Header title="Scan a machine" back={Boolean(workoutId)} />
       <main className="page">
         {status.kind === 'unknown' ? (
           <div className="card stack">
             <h2>New machine</h2>
-            <p className="muted">This QR code isn't linked to a machine yet:</p>
+            <p className="muted">{status.message}. The code says:</p>
+            {/* Shown as text only: we never open links from unknown QR codes. */}
             <p className="mono" style={{ wordBreak: 'break-all', fontSize: '0.875rem' }}>{status.value}</p>
             <button className="btn primary block" onClick={() => navigate(`/machines/new?qr=${encodeURIComponent(status.value)}`)}>
               <PlusIcon />Add this machine
@@ -113,7 +116,7 @@ export function Scan() {
             <form className="stack" onSubmit={onManual}>
               <span className="label">Or enter the code on the machine</span>
               <div className="row">
-                <input className="input grow" placeholder="e.g. VSL621" autoCapitalize="characters" value={code}
+                <input className="input grow" placeholder="Machine code" autoCapitalize="characters" value={code}
                   onChange={(e) => setCode(e.target.value)} />
                 <button className="btn">Find</button>
               </div>

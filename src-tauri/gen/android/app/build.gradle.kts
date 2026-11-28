@@ -7,6 +7,20 @@ plugins {
     id("rust")
 }
 
+// Release signing: the upload key's location and passwords live in keystore.properties next to this
+// project (src-tauri/gen/android/keystore.properties, git-ignored). Without it, release builds are unsigned.
+// See keystore.properties.example and PLAY_STORE.md.
+val keystoreProperties = Properties().apply {
+    val propFile = rootProject.file(providers.gradleProperty("repfoundryKeystoreProperties").orNull ?: "keystore.properties")
+    if (propFile.exists()) {
+        propFile.inputStream().use { load(it) }
+    }
+}
+
+// Plain HTTP: release builds talk to the server over HTTPS only. Pass -PrepfoundryCleartext=true to build a
+// release that can reach a plain-HTTP server on the home network. Debug builds always allow it.
+val allowCleartext = providers.gradleProperty("repfoundryCleartext").orNull == "true"
+
 val tauriProperties = Properties().apply {
     val propFile = file("tauri.properties")
     if (propFile.exists()) {
@@ -16,15 +30,24 @@ val tauriProperties = Properties().apply {
 
 android {
     compileSdk = 37
-    namespace = "uk.co.patchinlabs.gymtracker"
+    namespace = "uk.co.patchinlabs.repfoundry"
     defaultConfig {
-        // The app talks to the Gym Tracker server over plain HTTP on the home network.
-        manifestPlaceholders["usesCleartextTraffic"] = "true"
-        applicationId = "uk.co.patchinlabs.gymtracker"
+        manifestPlaceholders["usesCleartextTraffic"] = allowCleartext.toString()
+        applicationId = "uk.co.patchinlabs.repfoundry"
         minSdk = 24
         targetSdk = 37
         versionCode = tauriProperties.getProperty("tauri.android.versionCode", "1").toInt()
         versionName = tauriProperties.getProperty("tauri.android.versionName", "1.0")
+    }
+    signingConfigs {
+        if (keystoreProperties.getProperty("storeFile") != null) {
+            create("release") {
+                storeFile = file(keystoreProperties.getProperty("storeFile"))
+                storePassword = keystoreProperties.getProperty("storePassword")
+                keyAlias = keystoreProperties.getProperty("keyAlias")
+                keyPassword = keystoreProperties.getProperty("keyPassword")
+            }
+        }
     }
     buildTypes {
         getByName("debug") {
@@ -40,6 +63,7 @@ android {
             }
         }
         getByName("release") {
+            signingConfigs.findByName("release")?.let { signingConfig = it }
             optimization {
                enable = true
             }

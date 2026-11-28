@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="6 6 108 108">
+  <!-- RepFoundry mark: two flasks joined neck to neck make the dumbbell. On light backgrounds use #08090A for the outline and #C44900 for the liquid. -->
+  <path d="M12 60H108V84Q108 92 102 88L80 66H40L18 88Q12 92 12 84Z" fill="#FF7A2E"/>
+  <path d="M40 54H80L102 32Q108 28 108 36V84Q108 92 102 88L80 66H40L18 88Q12 92 12 84V36Q12 28 18 32Z" fill="none" stroke="#F7F8F8" stroke-width="6" stroke-linejoin="round"/>
+  <rect x="37" y="48" width="6" height="24" rx="2" fill="#F7F8F8"/>
+  <rect x="77" y="48" width="6" height="24" rx="2" fill="#F7F8F8"/>
+</svg>

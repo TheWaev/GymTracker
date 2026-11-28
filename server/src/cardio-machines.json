@@ -1,0 +1,86 @@
+[
+  {
+    "key": "treadmill",
+    "name": "Treadmill",
+    "muscles": "Legs, Heart and lungs",
+    "level_label": "Incline (%)",
+    "instructions": [
+      "Stand on the side rails, clip the safety key to your clothing, then start at a slow walk.",
+      "Step onto the belt and build up the speed gradually over the first few minutes.",
+      "Stay near the front with an upright posture. Avoid holding the handrails while running.",
+      "Slow to a walk for the last few minutes to cool down before stopping."
+    ]
+  },
+  {
+    "key": "cross-trainer",
+    "name": "Cross-trainer",
+    "muscles": "Legs, Glutes, Arms, Heart and lungs",
+    "level_label": "Resistance level",
+    "instructions": [
+      "Step onto the pedals while holding the fixed handles, then start pedalling forwards.",
+      "Move to the moving handles once you're steady, pushing and pulling with your arms.",
+      "Keep your feet flat on the pedals and your back upright.",
+      "Raise the resistance to make it harder rather than leaning on the handles."
+    ]
+  },
+  {
+    "key": "upright-bike",
+    "name": "Upright bike",
+    "muscles": "Quadriceps, Hamstrings, Calves, Heart and lungs",
+    "level_label": "Resistance level",
+    "instructions": [
+      "Set the seat so your knee is slightly bent with the pedal at its lowest point.",
+      "Fasten your feet in the pedal straps.",
+      "Pedal at a steady cadence, keeping your back straight and shoulders relaxed.",
+      "Use the resistance level, not speed alone, to change how hard it is."
+    ]
+  },
+  {
+    "key": "recumbent-bike",
+    "name": "Recumbent bike",
+    "muscles": "Quadriceps, Hamstrings, Glutes, Heart and lungs",
+    "level_label": "Resistance level",
+    "instructions": [
+      "Slide the seat so your knee is slightly bent when the pedal is furthest away.",
+      "Sit back against the backrest and hold the side handles.",
+      "Pedal at a steady cadence without locking your knees.",
+      "A good choice if you want less strain on your back and joints."
+    ]
+  },
+  {
+    "key": "spin-bike",
+    "name": "Spin bike",
+    "muscles": "Quadriceps, Hamstrings, Glutes, Heart and lungs",
+    "level_label": "Resistance",
+    "instructions": [
+      "Set the saddle level with your hip bone when standing beside the bike.",
+      "Set the handlebars at or slightly above saddle height.",
+      "Always keep some resistance on, and use the brake (push the knob down) to stop the flywheel.",
+      "Add resistance for climbs and keep your core engaged when standing."
+    ]
+  },
+  {
+    "key": "rowing-machine",
+    "name": "Rowing machine",
+    "muscles": "Back, Legs, Arms, Core, Heart and lungs",
+    "level_label": "Damper setting",
+    "instructions": [
+      "Strap your feet in so the strap crosses the widest part of your foot.",
+      "Start each stroke by pushing with your legs, then lean back slightly, then pull the handle to your lower ribs.",
+      "Return in the reverse order: arms, then body, then bend your knees.",
+      "A damper of 3–5 suits most people. Higher feels heavier but isn't always better."
+    ]
+  },
+  {
+    "key": "stair-climber",
+    "name": "Stair climber",
+    "muscles": "Glutes, Quadriceps, Calves, Heart and lungs",
+    "level_label": "Level",
+    "instructions": [
+      "Hold the handrails to step on, then start at a low level.",
+      "Stand tall and place your whole foot on each step.",
+      "Use the handrails for balance only. Don't lean your weight on them.",
+      "Lower the level to cool down before stepping off."
+    ]
+  }
+]

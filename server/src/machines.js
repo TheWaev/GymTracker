@@ -1,13 +1,34 @@
 import { db, qrKey } from './db.js';
 import { authenticate } from './auth.js';
+import { sendErrorsAsBadRequest } from './errors.js';
+import { machineForPrecorCode, precorQrValue } from './catalogue.js';
+import { precorCodeFromQr } from './precor.js';
 
-const FIELDS = ['name', 'brand', 'model', 'category', 'muscles', 'instructions', 'video_url', 'info_url', 'weight_stack'];
+const FIELDS = ['name', 'brand', 'category', 'muscles', 'instructions', 'info_url', 'weight_stack', 'level_label'];
+
+// The manufacturer page is shown as a link, so it must be a web address (not javascript: and the like).
+function checkUrl(value) {
+  let url;
+  try { url = new URL(value); } catch { throw new Error('Manufacturer page must be a full https:// link'); }
+  if (url.protocol !== 'https:' && url.protocol !== 'http:') throw new Error('Manufacturer page must start with https://');
+  return url.href;
+}
 
 function clean(body) {
   const out = {};
   for (const f of FIELDS) {
     if (body[f] === undefined) continue;
-    out[f] = body[f] === null ? null : String(body[f]).trim() || null;
+    out[f] = body[f] === null ? null : String(body[f]).trim().slice(0, 4000) || null;
+    if (out[f] && f === 'info_url') out[f] = checkUrl(out[f]);
+  }
+  if (body.equipment !== undefined) {
+    const equipment = body.equipment || null;
+    if (equipment && !['barbell', 'dumbbell', 'kettlebell', 'bodyweight'].includes(equipment)) throw new Error('Unknown equipment');
+    out.equipment = equipment;
+  }
+  if (body.kind !== undefined) {
+    if (!['strength', 'cardio'].includes(body.kind)) throw new Error('Kind must be strength or cardio');
+    out.kind = body.kind;
   }
   return out;
 }
@@ -21,6 +42,7 @@ function machineWithNotes(id, userId) {
 
 export default async function machineRoutes(app) {
   app.addHook('preHandler', authenticate);
+  sendErrorsAsBadRequest(app);
 
   app.get('/api/machines', async (req) => {
     return db.prepare(`
@@ -31,14 +53,23 @@ export default async function machineRoutes(app) {
       FROM machines m ORDER BY m.category, m.name`).all(req.user.id);
   });
 
-  app.get('/api/machines/lookup', async (req, reply) => {
-    const key = qrKey(req.query.qr);
-    if (!key) return reply.code(400).send({ error: 'Missing qr' });
-    // Codes typed by hand ("VSL621") match the end of the stored URL.
-    const m = db.prepare('SELECT id FROM machines WHERE qr_key = ?').get(key)
-      ?? db.prepare(`SELECT id FROM machines WHERE qr_key LIKE '%/' || ? OR lower(model) LIKE '%' || ?`).get(key, key);
-    if (!m) return reply.code(404).send({ error: 'No machine registered for this QR code', qr_key: key });
-    return machineWithNotes(m.id, req.user.id);
+  // A scanned or typed QR code: return the matching machine, adding it from Precor's catalogue if needed.
+  // We never fetch the scanned URL itself; see precor.js.
+  app.post('/api/machines/scan', async (req, reply) => {
+    const value = String(req.body?.qr ?? '').trim().slice(0, 500);
+    if (!value) return reply.code(400).send({ error: 'Missing QR code' });
+    const code = precorCodeFromQr(value);
+    const keys = [qrKey(value), ...(code ? [qrKey(precorQrValue(code))] : [])];
+    const existing = keys.map((k) => db.prepare('SELECT id FROM machines WHERE qr_key = ?').get(k)).find(Boolean);
+    if (existing) return machineWithNotes(existing.id, req.user.id);
+    if (code) {
+      const id = await machineForPrecorCode(code, req.user.id);
+      if (id) return { ...machineWithNotes(id, req.user.id), discovered: true };
+    }
+    return reply.code(404).send({
+      error: code ? `Precor has no instructions for ${code.toUpperCase()}` : 'No machine is linked to this QR code yet',
+      precor: Boolean(code),
+    });
   });
 
   app.get('/api/machines/:id', async (req, reply) => {
@@ -56,9 +87,9 @@ export default async function machineRoutes(app) {
       return reply.code(409).send({ error: 'That QR code is already linked to a machine' });
     }
     const { lastInsertRowid } = db.prepare(`
-      INSERT INTO machines (name, brand, model, category, muscles, instructions, video_url, info_url, weight_stack, qr_value, qr_key, created_by)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
-      .run(...FIELDS.map((f) => data[f] ?? null), qrValue, key, req.user.id);
+      INSERT INTO machines (name, brand, category, muscles, instructions, info_url, weight_stack, level_label, kind, equipment, qr_value, qr_key, created_by)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+      .run(...FIELDS.map((f) => data[f] ?? null), data.kind ?? 'strength', data.kind === 'cardio' ? null : data.equipment ?? null, qrValue, key, req.user.id);
     return machineWithNotes(lastInsertRowid, req.user.id);
   });
 
@@ -100,7 +131,7 @@ export default async function machineRoutes(app) {
   // This user's past sessions on a machine, newest first, with every set.
   app.get('/api/machines/:id/history', async (req) => {
     const exercises = db.prepare(`
-      SELECT e.id, e.notes, w.id AS workout_id, w.name AS workout_name, w.started_at
+      SELECT e.id, e.notes, e.kind, w.id AS workout_id, w.name AS workout_name, w.started_at
       FROM exercises e JOIN workouts w ON w.id = e.workout_id
       WHERE e.machine_id = ? AND w.user_id = ?
       ORDER BY w.started_at DESC LIMIT 30`).all(Number(req.params.id), req.user.id);

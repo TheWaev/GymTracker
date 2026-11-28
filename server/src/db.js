@@ -1,7 +1,6 @@
 import { DatabaseSync } from 'node:sqlite';
-import { mkdirSync, readFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { mkdirSync } from 'node:fs';
+import { dirname } from 'node:path';
 
 const DB_PATH = process.env.DB_PATH || '/data/gymtracker.db';
 mkdirSync(dirname(DB_PATH), { recursive: true });
@@ -29,13 +28,11 @@ CREATE TABLE IF NOT EXISTS machines (
   id           INTEGER PRIMARY KEY,
   name         TEXT NOT NULL,
   brand        TEXT,
-  model        TEXT,
   qr_value     TEXT,
   qr_key       TEXT UNIQUE,
   category     TEXT,
   muscles      TEXT,
   instructions TEXT,
-  video_url    TEXT,
   info_url     TEXT,
   weight_stack TEXT,
   created_by   INTEGER REFERENCES users(id) ON DELETE SET NULL,
@@ -84,7 +81,54 @@ CREATE TABLE IF NOT EXISTS sets (
   created_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
 );
 CREATE INDEX IF NOT EXISTS sets_exercise ON sets(exercise_id);
+
+-- Google / Apple accounts linked to a user. subject is the provider's stable user id.
+CREATE TABLE IF NOT EXISTS identities (
+  provider   TEXT NOT NULL,
+  subject    TEXT NOT NULL,
+  user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  email      TEXT,
+  created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+  PRIMARY KEY (provider, subject)
+);
+
+CREATE TABLE IF NOT EXISTS body_weights (
+  id          INTEGER PRIMARY KEY,
+  user_id     INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  measured_at TEXT NOT NULL,
+  weight      REAL NOT NULL,
+  unit        TEXT NOT NULL CHECK (unit IN ('kg', 'lb')),
+  notes       TEXT
+);
+CREATE INDEX IF NOT EXISTS body_weights_user ON body_weights(user_id, measured_at);
 `);
+
+const hasColumn = (table, column) => Boolean(db.prepare(`SELECT 1 FROM pragma_table_info('${table}') WHERE name = ?`).get(column));
+function addColumn(table, column, definition) {
+  if (!hasColumn(table, column)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`);
+}
+
+// Columns added after the first release.
+addColumn('users', 'height_cm', 'REAL');
+addColumn('machines', 'kind', "TEXT NOT NULL DEFAULT 'strength'"); // strength | cardio
+addColumn('machines', 'level_label', 'TEXT'); // what "level" means on a cardio machine, e.g. "Incline (%)"
+// Free-weight exercises live alongside machines: barbell | dumbbell | kettlebell | bodyweight (null for machines).
+addColumn('machines', 'equipment', 'TEXT');
+addColumn('exercises', 'kind', "TEXT NOT NULL DEFAULT 'strength'");
+// Cardio sets use these instead of weight and reps.
+addColumn('sets', 'duration_s', 'INTEGER');
+addColumn('sets', 'distance_m', 'REAL');
+addColumn('sets', 'calories', 'INTEGER');
+addColumn('sets', 'level', 'REAL');
+addColumn('sets', 'heart_rate', 'INTEGER');
+
+// Model numbers (e.g. "Vitality VSL602") aren't shown any more.
+if (hasColumn('machines', 'model')) db.exec('ALTER TABLE machines DROP COLUMN model');
+
+// Embedded manufacturer videos were removed (we don't hold the rights to show them), so drop the old column.
+if (hasColumn('machines', 'video_url')) {
+  db.exec('ALTER TABLE machines DROP COLUMN video_url');
+}
 
 // Machine QR stickers hold URLs like "https://www.precor.com/vsl621"; compare them loosely.
 export function qrKey(value) {
@@ -107,20 +151,3 @@ export function transaction(fn) {
     throw err;
   }
 }
-
-function seedMachines() {
-  const { count } = db.prepare('SELECT COUNT(*) AS count FROM machines').get();
-  if (count > 0) return;
-  const seedPath = join(dirname(fileURLToPath(import.meta.url)), 'seed-machines.json');
-  const machines = JSON.parse(readFileSync(seedPath, 'utf8'));
-  const insert = db.prepare(`
-    INSERT INTO machines (name, brand, model, qr_value, qr_key, category, muscles, instructions, video_url, info_url)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
-  transaction(() => {
-    for (const m of machines) {
-      insert.run(m.name, m.brand, m.model, m.qr_value, qrKey(m.qr_value), m.category, m.muscles,
-        m.instructions.join('\n'), m.video_url, m.info_url);
-    }
-  });
-}
-seedMachines();

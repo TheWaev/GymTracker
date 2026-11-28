@@ -1,21 +1,87 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { api, localWorkoutName, type Workout, type WorkoutSummary } from '../api';
+import { api, localWorkoutName, type Insights as InsightsData, type Workout, type WorkoutSummary } from '../api';
 import { useUser } from '../auth';
-import { ChevronRight, PlusIcon, ScanIcon } from '../components/Icons';
+import { ChevronRight, HistoryIcon, PlusIcon, ScanIcon } from '../components/Icons';
+import { Insights } from '../components/Insights';
 import { Header } from '../components/Layout';
-import { formatDuration, relativeDay } from '../format';
+import { formatDuration, fromLocalInput, relativeDay, toLocalInput } from '../format';
+
+function PastWorkoutSheet() {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const navigate = useNavigate();
+  const [name, setName] = useState('');
+  const [start, setStart] = useState('');
+  const [minutes, setMinutes] = useState(60);
+  const [error, setError] = useState<string | null>(null);
+
+  function open() {
+    const yesterday = new Date(Date.now() - 864e5);
+    yesterday.setHours(18, 0, 0, 0);
+    setStart(toLocalInput(yesterday));
+    setName('');
+    setError(null);
+    dialog.current?.showModal();
+  }
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    try {
+      const started = new Date(fromLocalInput(start));
+      const finished = new Date(Math.min(started.getTime() + minutes * 60000, Date.now()));
+      const w = await api<Workout>('/api/workouts', {
+        body: { name: name.trim() || localWorkoutName(started), started_at: started.toISOString(), finished_at: finished.toISOString() },
+      });
+      dialog.current?.close();
+      navigate(`/workouts/${w.id}`);
+    } catch (err) {
+      setError((err as Error).message);
+    }
+  }
+
+  return (
+    <>
+      <button className="btn block" onClick={open}><HistoryIcon />Log a past workout</button>
+      <dialog ref={dialog} className="sheet" onClick={(e) => e.target === dialog.current && dialog.current?.close()}>
+        <form className="stack" onSubmit={submit}>
+          <div className="spread">
+            <h2>Log a past workout</h2>
+            <button type="button" className="btn small" onClick={() => dialog.current?.close()}>Close</button>
+          </div>
+          <label className="field">
+            <span>When did you start?</span>
+            <input className="input" type="datetime-local" value={start} max={toLocalInput(new Date())}
+              onChange={(e) => setStart(e.target.value)} required />
+          </label>
+          <label className="field">
+            <span>How long did it last? (minutes)</span>
+            <input className="input" type="number" inputMode="numeric" min={1} max={600} value={minutes}
+              onChange={(e) => setMinutes(Number(e.target.value))} required />
+          </label>
+          <label className="field">
+            <span>Name <span className="muted">(optional)</span></span>
+            <input className="input" placeholder={start ? localWorkoutName(new Date(start)) : ''} value={name}
+              onChange={(e) => setName(e.target.value)} />
+          </label>
+          {error && <p className="error" role="alert">{error}</p>}
+          <button className="btn primary block">Add exercises</button>
+        </form>
+      </dialog>
+    </>
+  );
+}
 
 export function Home() {
   const user = useUser();
   const navigate = useNavigate();
   const [active, setActive] = useState<Workout | null | undefined>(undefined);
   const [recent, setRecent] = useState<WorkoutSummary[]>([]);
+  const [insights, setInsights] = useState<InsightsData | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     api<Workout | null>('/api/workouts/active').then(setActive).catch((e) => setError(e.message));
     api<WorkoutSummary[]>('/api/workouts?limit=5').then(setRecent).catch(() => {});
+    api<InsightsData>('/api/insights').then(setInsights).catch(() => {});
   }, []);
 
   async function start() {
@@ -58,6 +124,9 @@ export function Home() {
         {active && (
           <Link to="/scan" className="btn primary large block"><ScanIcon />Scan next machine</Link>
         )}
+        {active !== undefined && <PastWorkoutSheet />}
+
+        {insights && <Insights data={insights} />}
 
         <section className="stack">
           <div className="spread">

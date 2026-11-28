@@ -2,12 +2,15 @@ import { BrowserRouter, HashRouter, Navigate, Route, Routes } from 'react-router
 import { inApp } from './api';
 import { useAuth } from './auth';
 import { Layout } from './components/Layout';
+import { Body } from './pages/Body';
+import { DeleteAccount } from './pages/DeleteAccount';
 import { History } from './pages/History';
 import { Home } from './pages/Home';
 import { Login } from './pages/Login';
 import { MachineDetail } from './pages/MachineDetail';
 import { MachineEdit } from './pages/MachineEdit';
 import { Machines } from './pages/Machines';
+import { Privacy } from './pages/Privacy';
 import { Scan } from './pages/Scan';
 import { Settings } from './pages/Settings';
 import { WorkoutPage } from './pages/Workout';
@@ -18,11 +21,25 @@ const Router = inApp ? HashRouter : BrowserRouter;
 export function App() {
   const { user, loading } = useAuth();
   if (loading) return null;
-  if (!user) return <Login />;
+
+  // The privacy policy and account deletion pages work signed out: Google Play links to them.
+  if (!user) {
+    return (
+      <Router>
+        <Routes>
+          <Route path="privacy" element={<Privacy />} />
+          <Route path="delete-account" element={<DeleteAccount />} />
+          <Route path="*" element={<Login />} />
+        </Routes>
+      </Router>
+    );
+  }
 
   return (
     <Router>
       <Routes>
+        <Route path="privacy" element={<Privacy />} />
+        <Route path="delete-account" element={<Navigate to="/settings#delete" replace />} />
         <Route element={<Layout />}>
           <Route index element={<Home />} />
           <Route path="scan" element={<Scan />} />
@@ -32,6 +49,7 @@ export function App() {
           <Route path="machines/:id/edit" element={<MachineEdit />} />
           <Route path="workouts/:id" element={<WorkoutPage />} />
           <Route path="history" element={<History />} />
+          <Route path="body" element={<Body />} />
           <Route path="settings" element={<Settings />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>

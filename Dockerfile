@@ -27,6 +27,7 @@ ENV NODE_ENV=production \
 COPY --from=server-deps /app/node_modules ./node_modules
 COPY server/package.json ./
 COPY server/src ./src
+COPY server/scripts ./scripts
 COPY --from=web /app/dist ./public
 COPY docker-entrypoint.sh /usr/local/bin/
 RUN mkdir -p /data && chown node:node /data

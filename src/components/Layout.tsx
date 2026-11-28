@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
-import { BackIcon, DumbbellIcon, HistoryIcon, HomeIcon, LogoMark, ScanIcon, SettingsIcon } from './Icons';
+import { BackIcon, DumbbellIcon, HistoryIcon, HomeIcon, LogoMark, ScaleIcon, ScanIcon, SettingsIcon } from './Icons';
 
 export function Layout() {
   return (
@@ -9,7 +9,8 @@ export function Layout() {
       <nav className="bottom-nav" aria-label="Main">
         <NavLink to="/" end><HomeIcon />Today</NavLink>
         <NavLink to="/scan"><ScanIcon />Scan</NavLink>
-        <NavLink to="/machines"><DumbbellIcon />Machines</NavLink>
+        <NavLink to="/machines"><DumbbellIcon />Exercises</NavLink>
+        <NavLink to="/body"><ScaleIcon />Body</NavLink>
         <NavLink to="/history"><HistoryIcon />History</NavLink>
       </nav>
     </div>

@@ -1,0 +1,140 @@
+# RepFoundry on Google Play: checklist
+
+Written 28 November 2026 for version 0.1.0 (versionCode 1000). Nothing has been uploaded yet. The developer account is your **personal** Google Play account (the one in `patchtalk/apps/mobile/PLAY_STORE.md`). Anything about Play's rules that couldn't be checked against Google's own pages is marked **(unverified)**: Play Console shows the rule that applies to your account.
+
+## 0. Status
+
+| Step | State |
+| --- | --- |
+| Account deletion in the app and on the web | Done: Settings → Delete my account, and `/delete-account` |
+| Privacy policy page | Done as a **draft** at `/privacy`: review the wording |
+| Release signing from a key outside the repo | Done, needs your upload key (section 3) |
+| Release builds HTTPS-only | Done (plain HTTP only with `repfoundryCleartext=true`) |
+| Reviewer demo account | Script ready (section 7) |
+| Store listing copy and graphics | Done in `store-listing/` |
+| Public HTTPS server | **To do**: reverse proxy (section 1) |
+| Upload key, Play Console forms, testing tracks | **To do** (sections 3, 6, 8) |
+
+## 1. Put the server online (reverse proxy)
+
+Point your reverse proxy at the container's HTTP port, `http://<home server>:3930`. Don't expose 3930 or 3931 directly. Example for Caddy:
+
+```
+gym.example.co.uk {
+    reverse_proxy 192.168.1.250:3930
+}
+```
+
+nginx needs `proxy_set_header Host $host; proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for; proxy_set_header X-Forwarded-Proto $scheme;`.
+
+Then set these in `docker-compose.yml` (or a `.env` file beside it) and run `docker compose up -d`:
+
+| Setting | Value | Why |
+| --- | --- | --- |
+| `REGISTRATION` | `invite` (or `closed`) | **Important.** `open` lets anyone on the internet sign up |
+| `INVITE_CODE` | a code you give your testers | Needed with `invite` |
+| `TRUST_PROXY` | the proxy's IP as the container sees it (e.g. `172.17.0.1`, or the proxy host's LAN IP) | Only the proxy may set the client IP, so the wrong-password limit can't be dodged |
+| `OPERATOR_NAME` | who runs it, e.g. `Patch In Labs` | Shown on the privacy and deletion pages |
+| `PRIVACY_CONTACT_EMAIL` | an address you read | Shown on the privacy and deletion pages; Play wants a contact |
+| `PUBLIC_URL` | `https://gym.example.co.uk` | Needed later for Google / Apple sign-in |
+
+Check: `https://<domain>/privacy` and `https://<domain>/delete-account` open without signing in.
+
+## 2. Point the app at the public server
+
+The address is baked into the build, and people can still change it on the sign-in screen:
+
+```bash
+export ANDROID_HOME=$HOME/Android/Sdk NDK_HOME=$HOME/Android/Sdk/ndk/29.0.14206865
+VITE_API_URL=https://gym.example.co.uk npx tauri android build --aab --target aarch64
+```
+
+Release builds allow **HTTPS only**. To build a release that can reach a plain-HTTP server on the home network (sideloading only, not for Play), add `ORG_GRADLE_PROJECT_repfoundryCleartext=true`. Debug builds always allow plain HTTP.
+
+## 3. Upload key (once)
+
+```bash
+mkdir -p ~/keys && chmod 700 ~/keys
+keytool -genkeypair -v -keystore ~/keys/repfoundry-upload.jks -storetype PKCS12 \
+  -alias repfoundry-upload -keyalg RSA -keysize 4096 -validity 10000 \
+  -dname "CN=Patch In Labs, O=Patch In Labs, C=GB"
+cd src-tauri/gen/android
+cp keystore.properties.example keystore.properties   # fill in the two passwords
+chmod 600 keystore.properties
+```
+
+- `keystore.properties`, `*.jks` and `*.keystore` are git-ignored. Check `git status` shows neither before committing.
+- Back up the `.jks` and its password separately, e.g. in your password manager.
+- To keep the properties file somewhere else: `ORG_GRADLE_PROJECT_repfoundryKeystoreProperties=/path/to/file`.
+- Without the file, release builds come out **unsigned** and Play rejects them.
+- On first upload, accept **Play App Signing**: Google keeps the app signing key, and yours only proves uploads come from you.
+
+## 4. Build the release bundle
+
+Section 2's command writes `src-tauri/gen/android/app/build/outputs/bundle/universalRelease/app-universal-release.aab`.
+
+- **Version:** raise `version` in `src-tauri/tauri.conf.json` before every upload. Tauri turns `0.1.0` into versionCode 1000, `1.0.0` into 1000000, and so on. Play never accepts the same versionCode twice.
+- **Architecture:** `--target aarch64` builds 64-bit ARM only, which covers current phones. Add `--target armv7` etc. for older ones.
+- **Test on a phone first:** a release build has never run on a phone. Install it on the S23 Ultra, e.g. with `bundletool` from the `.aab`, or build `--apk` the same way. Then go through: sign in, scan a machine, log sets, finish with a PB, log cardio, weigh-in, delete a test account.
+- **Target SDK:** 37 (Android 17), which meets Play's target-API rule for new apps.
+
+## 5. Create the app in Play Console
+
+Create app → name (see `store-listing/listing.md`), English (United Kingdom), App, Free. Accept the declarations. The package name is **`uk.co.patchinlabs.repfoundry`** and is permanent once uploaded.
+
+## 6. App content forms (Policy → App content)
+
+- **Privacy policy:** `https://<domain>/privacy`.
+- **App access:** "All or some functionality is restricted". Add the demo account from section 7, with these instructions:
+  > RepFoundry needs an account; please sign in with the username and password below. The server address is already filled in. To try the main feature without a gym QR code: Exercises → Weights → Leg Press → "Log sets on this machine", then log a set heavier than the last one and tap Finish workout to see the personal-best summary. Scanning: Scan → "Or enter the code on the machine" → type VSL602. Body weight is under the Body tab. Account deletion is under Settings (gear icon) → Delete my account.
+- **Ads:** No ads.
+- **Content rating:** questionnaire, category "Reference, News, or Educational"/"Health & Fitness" as offered. No violence, user-to-user chat or location sharing. Expected rating: everyone (unverified).
+- **Target audience:** 18 and over, so the app stays out of the Families programme.
+- **Health apps:** declare fitness and exercise tracking, and weight / body measurements (unverified for the exact category names). It isn't a medical device and gives no medical advice.
+- **Data safety:** section 9.
+- **Account deletion URL:** `https://<domain>/delete-account`.
+- **Government apps / financial features / news:** no.
+
+## 7. Reviewer demo account
+
+```bash
+docker exec gymtracker node scripts/create-demo.mjs playreview
+```
+
+This creates the account directly, so it works even with registration closed, and fills it with 8 weeks of sample workouts, cardio and weigh-ins. It prints the password once; put it only in the App access form. Running the script again replaces the account and issues a new password.
+
+## 8. Testing tracks
+
+1. **Internal testing:** no review, ready in minutes. Upload the `.aab` and test it yourself.
+2. **Closed testing:** personal developer accounts created after 13 November 2023 need **at least 12 testers opted in for 14 days in a row** before production (unverified: check the Play Console dashboard for your numbers). Your gym friends are ideal testers. Give them an invite code (`REGISTRATION=invite`). A closed release is reviewed, so the demo account must work.
+3. **Production:** apply from the dashboard after the closed test, answer the questionnaire, then promote the release.
+
+## 9. Data safety answers
+
+General:
+- **Data is collected:** yes.
+- **Encrypted in transit:** yes (release builds are HTTPS-only).
+- **Users can ask for deletion:** yes, in the app and at the URL.
+- **Shared with third parties:** no. No ads, analytics, crash reporting or advertising ID, and nothing is sold.
+
+| Play data type | What happens | Collected | Shared | Optional? | Purposes |
+| --- | --- | --- | --- | --- | --- |
+| Personal info → **Name** | Display name, and the name Google or Apple shares if used | Yes | No | Required (defaults to the username) | App functionality, Account management |
+| Personal info → **Email address** | Only when signing in with Google or Apple | Yes | No | Optional | Account management |
+| Personal info → **User IDs** | Username, account id, the Google / Apple account id | Yes | No | Required | App functionality, Account management |
+| Health and fitness → **Fitness info** | Workouts, sets, cardio time, distance and calories | Yes | No | Optional | App functionality |
+| Health and fitness → **Health info** | Body weight, height (for BMI) and average heart rate | Yes | No | Optional | App functionality |
+| App activity → **Other user-generated content** | Workout, set and machine setup notes | Yes | No | Optional | App functionality |
+| Photos and videos | The camera reads QR codes on the phone; nothing is uploaded | No | | | |
+| Everything else | Location, contacts, messages, files, web history, installed apps, diagnostics | No | | | |
+
+IP addresses appear briefly in the server's logs and the wrong-password limiter. They aren't used for location (unverified whether Play wants them declared). The privacy policy mentions them.
+
+## 10. Before you submit
+
+- [ ] Review the privacy policy wording at `/privacy` (it's a draft) and set `OPERATOR_NAME` and `PRIVACY_CONTACT_EMAIL`.
+- [ ] `REGISTRATION` is `invite` or `closed` on the public server.
+- [ ] Release build tested on a phone against the public server.
+- [ ] Demo account created; App access form filled in.
+- [ ] Store listing: contact email filled in, name decided (see `store-listing/listing.md`).
+- [ ] Google / Apple buttons stay web-only: the Android app shows username and password only, which is fine for review.

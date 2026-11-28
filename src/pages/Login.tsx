@@ -1,7 +1,9 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { api, inApp, serverUrl, setServerUrl, type User } from '../api';
+import { Link } from 'react-router-dom';
+import { api, inApp, serverUrl, setServerUrl, type Provider, type User } from '../api';
 import { useAuth } from '../auth';
-import { LogoMark } from '../components/Icons';
+import { ShineBorder } from '../components/Effects';
+import { AppleIcon, GoogleIcon, LogoMark } from '../components/Icons';
 
 type Mode = 'signin' | 'register';
 
@@ -9,6 +11,7 @@ export function Login() {
   const { signIn } = useAuth();
   const [mode, setMode] = useState<Mode>('signin');
   const [registration, setRegistration] = useState<'open' | 'invite' | 'closed'>('open');
+  const [providers, setProviders] = useState<Provider[]>([]);
   const [server, setServer] = useState(serverUrl());
   const [username, setUsername] = useState('');
   const [displayName, setDisplayName] = useState('');
@@ -19,10 +22,38 @@ export function Login() {
 
   useEffect(() => {
     if (inApp && !server) return;
-    api<{ registration: typeof registration }>('/api/auth/config')
-      .then((c) => setRegistration(c.registration))
+    api<{ registration: typeof registration; providers: Provider[] }>('/api/auth/config')
+      .then((c) => { setRegistration(c.registration); setProviders(c.providers ?? []); })
       .catch(() => {});
   }, [server]);
+
+  // Back from Google or Apple: swap the one-time code for a session, then tidy the address bar.
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    const code = params.get('login_code');
+    const authError = params.get('auth_error');
+    if (!code && !authError) return;
+    history.replaceState(null, '', location.pathname);
+    if (authError) { setError(authError); return; }
+    setBusy(true);
+    api<{ token: string; user: User }>('/api/auth/oauth/redeem', { body: { code } })
+      .then((res) => signIn(res.token, res.user))
+      .catch((err) => { setError((err as Error).message); setBusy(false); });
+  }, [signIn]);
+
+  async function social(provider: Provider) {
+    setError(null);
+    if (mode === 'register' && registration === 'invite' && !invite) {
+      setError('Enter your invite code first');
+      return;
+    }
+    try {
+      const { url } = await api<{ url: string }>(`/api/auth/oauth/${provider}/start`, { body: { invite_code: invite } });
+      location.href = url;
+    } catch (err) {
+      setError((err as Error).message);
+    }
+  }
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -44,11 +75,12 @@ export function Login() {
 
   return (
     <main className="auth">
-      <form className="auth-card" onSubmit={submit}>
+      <ShineBorder className="auth-card card">
+      <form className="stack" style={{ gap: 24 }} onSubmit={submit}>
         <div className="stack" style={{ gap: 16 }}>
           <div className="auth-mark"><LogoMark /></div>
           <div className="stack" style={{ gap: 4 }}>
-            <h1>Gym Tracker</h1>
+            <h1>RepFoundry</h1>
             <p className="muted">
               {mode === 'signin' ? 'Sign in to log your sets.' : 'Create an account to start logging.'}
             </p>
@@ -99,7 +131,26 @@ export function Login() {
             </button>
           )}
         </div>
+
+        {/* Providers block sign-in inside app webviews, so the native apps use username and password. */}
+        {!inApp && providers.length > 0 && (
+          <div className="stack">
+            <div className="divider">or</div>
+            {providers.includes('google') && (
+              <button type="button" className="btn block" onClick={() => social('google')}>
+                <GoogleIcon className="brand-icon" />Continue with Google
+              </button>
+            )}
+            {providers.includes('apple') && (
+              <button type="button" className="btn block" onClick={() => social('apple')}>
+                <AppleIcon className="brand-icon" />Continue with Apple
+              </button>
+            )}
+          </div>
+        )}
       </form>
+      </ShineBorder>
+      <p className="auth-footer"><Link to="/privacy">Privacy policy</Link> · <Link to="/delete-account">Delete an account</Link></p>
     </main>
   );
 }

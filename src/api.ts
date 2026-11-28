@@ -3,21 +3,31 @@ import { isTauri } from '@tauri-apps/api/core';
 export type Unit = 'kg' | 'lb';
 export type SetKind = 'warmup' | 'working' | 'drop' | 'failure';
 
-export interface User { id: number; username: string; display_name: string; unit: Unit }
+export type Provider = 'google' | 'apple';
+export interface User {
+  id: number; username: string; display_name: string; unit: Unit; height_cm: number | null;
+  has_password: boolean; identities: Provider[];
+}
+export type ExerciseKind = 'strength' | 'cardio';
+export type Equipment = 'barbell' | 'dumbbell' | 'kettlebell' | 'bodyweight';
 export interface Machine {
   id: number;
   name: string;
   brand: string | null;
-  model: string | null;
   qr_value: string | null;
   category: string | null;
   muscles: string | null;
   instructions: string | null;
-  video_url: string | null;
   info_url: string | null;
   weight_stack: string | null;
+  kind: ExerciseKind;
+  /** Set for free-weight exercises; null for machines. */
+  equipment: Equipment | null;
+  /** What "level" means on a cardio machine, e.g. "Incline (%)". */
+  level_label: string | null;
   my_notes?: string;
   last_used?: string | null;
+  discovered?: boolean;
 }
 export interface WorkoutSet {
   id: number;
@@ -30,17 +40,30 @@ export interface WorkoutSet {
   rpe: number | null;
   notes: string | null;
   created_at: string;
+  // Cardio sets use these instead of weight and reps.
+  duration_s: number | null;
+  distance_m: number | null;
+  calories: number | null;
+  level: number | null;
+  heart_rate: number | null;
 }
 export interface Exercise {
   id: number;
   workout_id: number;
   machine_id: number | null;
   machine_name: string | null;
-  machine_model: string | null;
   name: string;
   position: number;
   notes: string | null;
+  kind: ExerciseKind;
+  level_label: string | null;
+  /** The machine's muscle group and equipment, for its icon. */
+  category: string | null;
+  equipment: Equipment | null;
   sets: WorkoutSet[];
+  /** The set that beat every earlier workout on this exercise, if any. */
+  pb_set_id: number | null;
+  previous_best: { weight: number; unit: Unit; reps: number } | null;
 }
 export interface Workout {
   id: number;
@@ -55,12 +78,36 @@ export interface WorkoutSummary extends Omit<Workout, 'exercises'> {
   set_count: number;
   exercise_names: string | null;
 }
+export interface WeekStats { start: string; workouts: number; sets: number; volume: number; cardio_min: number }
+export interface PeriodStats { workouts: number; sets: number; volume: number; cardio_min: number }
+export interface BodyEntry { id: number; measured_at: string; weight: number; unit: Unit; notes: string | null }
+export interface PersonalRecord {
+  name: string;
+  machine_id: number | null;
+  workout_id: number;
+  date: string;
+  weight: number;
+  unit: Unit;
+  reps: number;
+  previous: { weight: number; unit: Unit; reps: number };
+}
+export interface Insights {
+  unit: Unit;
+  total_workouts: number;
+  streak_weeks: number;
+  month: PeriodStats;
+  last_month: PeriodStats;
+  weeks: WeekStats[];
+  categories: { category: string; sets: number }[];
+  records: PersonalRecord[];
+}
 export interface MachineSession {
   id: number;
   notes: string | null;
   workout_id: number;
   workout_name: string;
   started_at: string;
+  kind: ExerciseKind;
   sets: WorkoutSet[];
 }
 
