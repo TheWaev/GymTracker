@@ -7,6 +7,8 @@
 // - Redirects are not followed. The Location header must match an exact Wistia media URL pattern.
 // - Timeouts and size caps on every response, and only plain text fields are kept.
 
+import { trimSlashes } from './validation.js';
+
 const QR_HOSTS = new Set(['precor.com', 'www.precor.com', 'precor.co', 'www.precor.co']);
 const CODE_RE = /^[a-z]{3}\d{3,4}$/;
 const MEDIA_RE = /^https:\/\/precor(?:-\d+)?\.wistia\.com\/medias\/([a-z0-9]{10})$/;
@@ -23,7 +25,7 @@ export function precorCodeFromQr(value) {
     return null;
   }
   if (!QR_HOSTS.has(url.hostname) || url.search || url.hash || url.username || url.port) return null;
-  const code = url.pathname.replace(/^\/+|\/+$/g, '');
+  const code = trimSlashes(url.pathname, { start: true });
   return CODE_RE.test(code) ? code : null;
 }
 
@@ -44,9 +46,9 @@ async function readCapped(res) {
 function cleanTitle(title) {
   return String(title ?? '')
     .replace(/[\u0000-\u001f\u007f<>]/g, '')
-    .replace(/\s+video$/i, '')
     .replace(/\s+/g, ' ')
     .trim()
+    .replace(/ video$/i, '') // after collapsing spaces: /\s+video$/ is quadratic on long runs of whitespace
     .slice(0, 80);
 }
 

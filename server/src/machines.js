@@ -86,7 +86,7 @@ export default async function machineRoutes(app) {
     const body = req.body ?? {};
     const data = clean(body);
     if (!data.name) return reply.code(400).send({ error: 'Name is required' });
-    const qrValue = String(body.qr_value ?? '').trim() || null;
+    const qrValue = String(body.qr_value ?? '').trim().slice(0, 500) || null;
     const key = qrValue ? qrKey(qrValue) : null;
     if (key && db.prepare('SELECT 1 FROM machines WHERE qr_key = ?').get(key)) {
       return reply.code(409).send({ error: 'That QR code is already linked to a machine' });
@@ -109,7 +109,7 @@ export default async function machineRoutes(app) {
     }
     if ('name' in data && !data.name) return reply.code(400).send({ error: 'Name is required' });
     if (body.qr_value !== undefined) {
-      const qrValue = String(body.qr_value ?? '').trim() || null;
+      const qrValue = String(body.qr_value ?? '').trim().slice(0, 500) || null;
       const key = qrValue ? qrKey(qrValue) : null;
       if (key && db.prepare('SELECT 1 FROM machines WHERE qr_key = ? AND id != ?').get(key, id)) {
         return reply.code(409).send({ error: 'That QR code is already linked to another machine' });

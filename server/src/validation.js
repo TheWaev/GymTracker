@@ -40,6 +40,16 @@ export function passwordForCheck(value) {
   return typeof value === 'string' && value.length > 0 && value.length <= PASSWORD_CHECK_MAX ? value : null;
 }
 
+// "a/b///" -> "a/b" in one pass. Not a regex: /\/+$/ takes time proportional to the square of a long run of
+// slashes that isn't at the end, which a request body can use to stall the server (ReDoS).
+export function trimSlashes(value, { start = false } = {}) {
+  let from = 0;
+  let to = value.length;
+  if (start) while (from < to && value.charCodeAt(from) === 47) from++;
+  while (to > from && value.charCodeAt(to - 1) === 47) to--;
+  return value.slice(from, to);
+}
+
 // Free text shown to people: drop control characters and angle brackets, trim, cap the length.
 export const cleanText = (value, max) => String(value ?? '').replace(/[\u0000-\u001f\u007f-\u009f<>]/g, '').trim().slice(0, max);
 

@@ -1,6 +1,7 @@
 import { DatabaseSync } from 'node:sqlite';
 import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
+import { trimSlashes } from './validation.js';
 
 const DB_PATH = process.env.DB_PATH || '/data/gymtracker.db';
 mkdirSync(dirname(DB_PATH), { recursive: true });
@@ -148,12 +149,11 @@ if (hasColumn('machines', 'video_url')) {
 
 // Machine QR stickers hold URLs like "https://www.precor.com/vsl621"; compare them loosely.
 export function qrKey(value) {
-  return String(value ?? '')
+  return trimSlashes(String(value ?? '')
     .trim()
     .toLowerCase()
     .replace(/^https?:\/\//, '')
-    .replace(/^www\./, '')
-    .replace(/\/+$/, '');
+    .replace(/^www\./, ''));
 }
 
 export function transaction(fn) {
