@@ -7,6 +7,7 @@ import { Insights } from '../components/Insights';
 import { AboutYouPrompt } from '../components/AboutYou';
 import { Header } from '../components/Layout';
 import { formatDuration, fromLocalInput, relativeDay, toLocalInput } from '../format';
+import { NATIVE_SET_LOGGED, syncWorkoutNotification } from '../workoutNotification';
 
 function PastWorkoutSheet() {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -80,9 +81,23 @@ export function Home() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    api<Workout | null>('/api/workouts/active').then(setActive).catch((e) => setError(e.message));
-    api<WorkoutSummary[]>('/api/workouts?limit=5').then(setRecent).catch(() => {});
-    api<InsightsData>('/api/insights').then(setInsights).catch(() => {});
+    const load = () => {
+      // Also puts back the workout notification after the app restarts (or removes a stale one).
+      api<Workout | null>('/api/workouts/active')
+        .then((w) => { setActive(w); syncWorkoutNotification(w, user.unit); })
+        .catch((e) => setError(e.message));
+      api<WorkoutSummary[]>('/api/workouts?limit=5').then(setRecent).catch(() => {});
+      api<InsightsData>('/api/insights').then(setInsights).catch(() => {});
+    };
+    load();
+    // Sets may have been logged from the notification meanwhile: reload when the app comes back or it says so.
+    const reload = () => { if (!document.hidden) load(); };
+    window.addEventListener(NATIVE_SET_LOGGED, reload);
+    document.addEventListener('visibilitychange', reload);
+    return () => {
+      window.removeEventListener(NATIVE_SET_LOGGED, reload);
+      document.removeEventListener('visibilitychange', reload);
+    };
   }, []);
 
   async function start() {

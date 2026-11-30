@@ -10,6 +10,7 @@ import { inTab, listPosition, SUB_OPTIONS, TAB_OPTIONS, type Sub, type Tab } fro
 import { Header, Toast } from '../components/Layout';
 import { CardioLogger, cardioBody, cardioDraftFrom, type CardioDraft } from '../components/CardioLogger';
 import { SetLogger, type SetDraft } from '../components/SetLogger';
+import { clearWorkoutNotification, NATIVE_SET_LOGGED, syncWorkoutNotification } from '../workoutNotification';
 import { cardioSummary, distanceUnit, formatClock, formatDate, formatDuration, formatTime, formatWeight, fromLocalInput, KIND_LABELS, metresTo, toLocalInput, volume } from '../format';
 
 function draftFrom(s: WorkoutSet | undefined, defaultReps: number): SetDraft {
@@ -358,6 +359,24 @@ export function WorkoutPage() {
   }, [id, show]);
   useEffect(() => { load(); }, [load]);
 
+  // Keep the phone's workout notification in step with a live workout: its exercise and last set. (Viewing an old,
+  // finished workout leaves it alone; finishing this one removes it.)
+  useEffect(() => {
+    if (!workout || workout.finished_at) return;
+    syncWorkoutNotification(workout, user.unit, openId ?? workout.exercises[workout.exercises.length - 1]?.id ?? null);
+  }, [workout, openId, user.unit]);
+
+  // Sets logged from the notification: reload when it says so, and whenever the app comes back to the front.
+  useEffect(() => {
+    const reload = () => { if (!document.hidden) load(); };
+    window.addEventListener(NATIVE_SET_LOGGED, reload);
+    document.addEventListener('visibilitychange', reload);
+    return () => {
+      window.removeEventListener(NATIVE_SET_LOGGED, reload);
+      document.removeEventListener('visibilitychange', reload);
+    };
+  }, [load]);
+
   // Bring the open exercise to the top: when the page loads, an exercise is added, or another one is opened.
   useEffect(() => {
     if (!workout || !openId) return;
@@ -370,6 +389,7 @@ export function WorkoutPage() {
   // At the end of the workout, celebrate every exercise where a PB was set.
   async function finish() {
     const w = await api<Workout>(`/api/workouts/${id}`, { method: 'PATCH', body: { finished: true } });
+    clearWorkoutNotification();
     show(w);
     const records = w.exercises.filter((e) => e.pb_set_id);
     if (records.length) setCelebrating(records);
@@ -377,6 +397,7 @@ export function WorkoutPage() {
   async function remove() {
     if (!confirm('Delete this workout and all its sets?')) return;
     await api(`/api/workouts/${id}`, { method: 'DELETE' });
+    if (workout && !workout.finished_at) clearWorkoutNotification();
     navigate('/', { replace: true });
   }
 

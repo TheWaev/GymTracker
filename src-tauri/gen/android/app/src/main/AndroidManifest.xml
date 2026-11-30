@@ -1,6 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- The "workout in progress" notification (Android 13+ asks the user first) -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Pins it while a workout runs (WorkoutService) -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
 
     <!-- AndroidTV support -->
     <uses-feature android:name="android.software.leanback" android:required="false" />
@@ -23,6 +28,17 @@
                 <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- The workout notification's "Log … again" and "Different…" buttons -->
+        <receiver android:name=".WorkoutActionReceiver" android:exported="false" />
+        <service
+            android:name=".WorkoutService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Keeps the workout-in-progress notification on screen so sets can be logged from it" />
+        </service>
 
         <provider
           android:name="androidx.core.content.FileProvider"

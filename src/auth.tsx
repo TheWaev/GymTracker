@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 import { api, getToken, handleUnauthorised, setToken, type User } from './api';
+import { clearWorkoutNotification } from './workoutNotification';
 
 interface AuthState {
   user: User | null;
@@ -17,7 +18,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(Boolean(getToken()));
 
   useEffect(() => {
-    handleUnauthorised(() => setUser(null));
+    handleUnauthorised(() => { clearWorkoutNotification(); setUser(null); });
     if (!getToken()) return;
     api<User>('/api/me')
       .then(setUser)
@@ -28,6 +29,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signIn = useCallback((token: string, u: User) => { setToken(token); setUser(u); }, []);
   const signOut = useCallback(async ({ remote = true }: { remote?: boolean } = {}) => {
     if (remote) await api('/api/auth/logout', { method: 'POST', body: {} }).catch(() => {});
+    clearWorkoutNotification();
     setToken(null);
     setUser(null);
   }, []);
