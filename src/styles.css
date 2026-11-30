@@ -517,6 +517,40 @@ html.scanning #root { visibility: hidden; }
 }
 .auth-mark svg { width: 100%; height: 100%; display: block; }
 
+/* Front door: a muted gym video behind everything, dimmed with black so the logo, buttons and form stay readable.
+   It is always dark, whatever the theme, because the video is. */
+.front-door { position: relative; isolation: isolate; }
+.front-door-media { position: fixed; inset: 0; z-index: -1; background: #000; overflow: hidden; }
+.front-door-media video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.front-door-media::after {
+  content: '';
+  position: absolute; inset: 0;
+  background: linear-gradient(to bottom, rgba(0, 0, 0, 0.55), rgba(0, 0, 0, 0.35) 40%, rgba(0, 0, 0, 0.85));
+  transition: background-color 300ms;
+}
+.front-door.with-form .front-door-media::after { background-color: rgba(0, 0, 0, 0.55); }
+.front-door-welcome {
+  --fg: #F7F8F8;
+  --fg-muted: rgba(247, 248, 248, 0.7);
+  --accent-text: #FF7A2E;
+  --primary-bg: #F7F8F8;
+  --primary-fg: #08090A;
+  --primary-hover: rgba(247, 248, 248, 0.85);
+  color: var(--fg);
+  align-self: stretch;
+  width: 100%; max-width: 400px;
+  display: grid;
+  grid-template-rows: 1fr auto;
+  padding-top: env(safe-area-inset-top);
+}
+.front-door.auth:has(.front-door-welcome) { grid-template-rows: 1fr; }
+.front-door-brand { align-self: center; display: grid; justify-items: center; gap: 16px; text-align: center; }
+.front-door-brand svg { width: 88px; height: 88px; filter: drop-shadow(0 2px 12px rgba(0, 0, 0, 0.5)); }
+.front-door-brand h1 { font-size: 2.5rem; text-shadow: 0 2px 16px rgba(0, 0, 0, 0.5); }
+.front-door-welcome .auth-footer, .front-door-welcome .auth-footer a { color: var(--fg-muted); }
+.btn.front-door-ghost { border-color: rgba(247, 248, 248, 0.4); background: rgba(0, 0, 0, 0.25); backdrop-filter: blur(8px); }
+.btn.front-door-ghost:hover { background: rgba(0, 0, 0, 0.4); }
+
 dialog.sheet {
   width: min(560px, 100%);
   max-height: 90dvh;

@@ -150,8 +150,8 @@ See [`PLAY_STORE.md`](PLAY_STORE.md): putting the server online behind a reverse
 Prerequisites: Rust, the Android SDK and NDK (`ANDROID_HOME`, `NDK_HOME`), Java 17+.
 
 ```sh
-# Android APK, with this server as the default address (changeable on the sign-in screen)
-VITE_API_URL=http://192.168.1.250:3930 npx tauri android build --apk --target aarch64 --debug
+# Android APK with this server built in (without VITE_API_URL, the sign-in screen asks for the address)
+VITE_API_URL=https://repfoundry.patchin.co.uk npx tauri android build --apk --target aarch64 --debug
 # -> src-tauri/gen/android/app/build/outputs/apk/universal/debug/app-universal-debug.apk
 
 # iOS (needs macOS and Xcode)

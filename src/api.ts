@@ -163,10 +163,13 @@ function write(key: string, value: string | null) {
   } catch { /* storage unavailable: the session lasts until reload */ }
 }
 
-// The web app talks to its own origin. The native apps need the server's address.
+// The web app talks to its own origin. The native apps need the server's address: built in with VITE_API_URL for
+// release builds (and then not shown or changeable), or typed on the sign-in screen for builds without one.
+const BUILT_IN_SERVER: string | undefined = import.meta.env.VITE_API_URL;
+export const serverIsBuiltIn = Boolean(BUILT_IN_SERVER);
 export function serverUrl(): string {
   if (!inApp) return '';
-  return (read(SERVER_KEY) ?? import.meta.env.VITE_API_URL ?? '').replace(/\/+$/, '');
+  return (BUILT_IN_SERVER ?? read(SERVER_KEY) ?? '').replace(/\/+$/, '');
 }
 export function setServerUrl(url: string) { write(SERVER_KEY, url.trim().replace(/\/+$/, '') || null); }
 
@@ -193,7 +196,7 @@ export async function api<T>(path: string, init: { method?: string; body?: unkno
       body: init.body !== undefined ? JSON.stringify(init.body) : undefined,
     });
   } catch {
-    throw new ApiError(inApp ? `Can't reach the server at ${serverUrl() || '(not set)'}` : "Can't reach the server", 0);
+    throw new ApiError(inApp && !serverIsBuiltIn ? `Can't reach the server at ${serverUrl() || '(not set)'}` : "Can't reach the server", 0);
   }
   const data = await res.json().catch(() => null);
   if (!res.ok) {

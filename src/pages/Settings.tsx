@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { api, inApp, serverUrl, type Provider, type Unit, type User } from '../api';
+import { api, inApp, serverIsBuiltIn, serverUrl, type Provider, type Unit, type User } from '../api';
 import { useAuth, useUser } from '../auth';
 import { HeightInput } from '../components/HeightInput';
 import { AboutYouCard } from '../components/AboutYou';
@@ -261,7 +261,7 @@ export function Settings() {
 
         {message && <p className={message.ok ? 'muted' : 'error'} role="status">{message.text}</p>}
 
-        {inApp && <p className="label">Server: {serverUrl()}</p>}
+        {inApp && !serverIsBuiltIn && <p className="label">Server: {serverUrl()}</p>}
         <button className="btn block" onClick={() => signOut()}>Sign out</button>
 
         <DeleteAccountSheet />
