@@ -12,9 +12,9 @@ import { CardioLogger, cardioBody, cardioDraftFrom, type CardioDraft } from '../
 import { SetLogger, type SetDraft } from '../components/SetLogger';
 import { cardioSummary, distanceUnit, formatClock, formatDate, formatDuration, formatTime, formatWeight, fromLocalInput, KIND_LABELS, metresTo, toLocalInput, volume } from '../format';
 
-function draftFrom(s: WorkoutSet | undefined): SetDraft {
+function draftFrom(s: WorkoutSet | undefined, defaultReps: number): SetDraft {
   return s ? { weight: s.weight, reps: s.reps, kind: s.kind === 'warmup' ? 'working' : s.kind, rpe: null, notes: '' }
-    : { weight: 0, reps: 10, kind: 'working', rpe: null, notes: '' };
+    : { weight: 0, reps: defaultReps, kind: 'working', rpe: null, notes: '' };
 }
 
 function ExerciseCard({ exercise, workoutId, open, onOpen, onChange }: {
@@ -136,7 +136,7 @@ function ExerciseCard({ exercise, workoutId, open, onOpen, onChange }: {
           initial={{ weight: editing.weight, reps: editing.reps, kind: editing.kind, rpe: editing.rpe, notes: editing.notes ?? '' }}
           onSubmit={saveSet} onDelete={deleteSet} onCancel={() => setEditing(null)} />
       ) : previous !== null && (
-        <SetLogger key={`new-${exercise.id}`} unit={user.unit} initial={draftFrom(prefill)} onSubmit={addSet} />
+        <SetLogger key={`new-${exercise.id}`} unit={user.unit} initial={draftFrom(prefill, user.default_reps)} onSubmit={addSet} />
       ))}
       {!open && (
         <button className="btn small" style={{ justifySelf: 'start' }} onClick={onOpen}><PlusIcon />{cardio ? 'Add session' : 'Add set'}</button>

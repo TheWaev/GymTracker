@@ -9,7 +9,7 @@ import { AppleIcon, CameraIcon, CheckIcon, ChevronRight, GoogleIcon, TrashIcon }
 import { Header } from '../components/Layout';
 import { applyTheme, getThemeSetting, type ThemeSetting } from '../theme';
 import { Switch } from '../components/Switch';
-import { DISPLAY_NAME_MAX, PASSWORD_MAX, PASSWORD_MIN, passwordProblem } from '../validation';
+import { DEFAULT_REPS_MAX, DEFAULT_REPS_MIN, DISPLAY_NAME_MAX, PASSWORD_MAX, PASSWORD_MIN, passwordProblem } from '../validation';
 
 // Delete my account (Google Play requires it in the app). Confirmed with the password, or the username
 // for accounts made through Google or Apple that have no password.
@@ -59,6 +59,27 @@ function DeleteAccountSheet() {
         </form>
       </dialog>
     </section>
+  );
+}
+
+// The reps a new set starts at, when there's no earlier set of that exercise to copy.
+function DefaultReps({ onSave }: { onSave: (reps: number) => void }) {
+  const user = useUser();
+  const [text, setText] = useState(String(user.default_reps));
+  const reps = Number(text);
+  const valid = text.trim() !== '' && Number.isInteger(reps) && reps >= DEFAULT_REPS_MIN && reps <= DEFAULT_REPS_MAX;
+  return (
+    <label className="field">
+      <span>Default reps per set</span>
+      <div className="row">
+        <input className="input grow" inputMode="numeric" type="number" min={DEFAULT_REPS_MIN} max={DEFAULT_REPS_MAX} step={1}
+          value={text} onChange={(e) => setText(e.target.value)} />
+        <button type="button" className="btn" disabled={!valid || reps === user.default_reps} onClick={() => onSave(reps)}>Save</button>
+      </div>
+      <span className={valid ? 'muted' : 'error'} style={{ fontSize: '0.875rem' }}>
+        {valid ? 'New sets start here when there is no earlier set of that exercise to copy.' : `Choose a whole number from ${DEFAULT_REPS_MIN} to ${DEFAULT_REPS_MAX}.`}
+      </span>
+    </label>
   );
 }
 
@@ -181,6 +202,7 @@ export function Settings() {
             <Switch label="Weight unit" value={user.unit} onChange={(u: Unit) => save({ unit: u }, `New sets will be logged in ${u}.`)}
               options={[{ value: 'kg', label: 'kg' }, { value: 'lb', label: 'lb' }]} />
           </div>
+          <DefaultReps onSave={(reps) => save({ default_reps: reps }, `New sets will start at ${reps} reps.`)} />
           <div className="field">
             <span>Height <span className="muted">(for BMI)</span></span>
             <HeightInput valueCm={user.height_cm} onSave={(cm) => save({ height_cm: cm }, 'Height saved.')} />

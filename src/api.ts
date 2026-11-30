@@ -12,6 +12,8 @@ export interface User {
   /** Whether the optional "about you" questions have been shown (answered or skipped). */
   demographics_asked: boolean;
   is_admin: boolean;
+  /** Reps a new set starts at when there's no earlier set of that exercise to copy. */
+  default_reps: number;
 }
 
 export type DemographicField = 'age_band' | 'region' | 'gender' | 'experience';

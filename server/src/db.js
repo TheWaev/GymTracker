@@ -147,6 +147,8 @@ function addColumn(table, column, definition) {
 
 // Columns added after the first release.
 addColumn('users', 'height_cm', 'REAL');
+// Reps a new set starts at when there's no earlier set of that exercise to copy.
+addColumn('users', 'default_reps', 'INTEGER NOT NULL DEFAULT 10');
 // Admins may edit or delete any machine. Kept on the account, not matched by username, so a deleted admin's
 // username can't be re-registered by someone else to get the rights back. Set with scripts/set-admin.mjs.
 addColumn('users', 'is_admin', 'INTEGER NOT NULL DEFAULT 0');

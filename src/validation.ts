@@ -6,6 +6,8 @@ export const USERNAME_MAX = 32;
 export const PASSWORD_MIN = 8;
 export const PASSWORD_MAX = 128;
 export const DISPLAY_NAME_MAX = 60;
+export const DEFAULT_REPS_MIN = 1;
+export const DEFAULT_REPS_MAX = 100;
 
 const CONTROL_CHARS = /[\u0000-\u001f\u007f-\u009f]/;
 

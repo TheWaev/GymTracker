@@ -50,7 +50,7 @@ export function publicUser(u) {
   const avatar = db.prepare('SELECT updated_at FROM avatars WHERE user_id = ?').get(u.id);
   const asked = db.prepare('SELECT 1 FROM demographics WHERE user_id = ?').get(u.id);
   return {
-    id: u.id, username: u.username, display_name: u.display_name, unit: u.unit, height_cm: u.height_cm,
+    id: u.id, username: u.username, display_name: u.display_name, unit: u.unit, height_cm: u.height_cm, default_reps: u.default_reps,
     has_password: u.password_hash !== NO_PASSWORD, identities,
     avatar_updated_at: avatar?.updated_at ?? null, demographics_asked: Boolean(asked), is_admin: u.is_admin === 1,
   };
@@ -213,11 +213,14 @@ export default async function authRoutes(app) {
   app.get('/api/me', { preHandler: authenticate }, async (req) => publicUser(req.user));
 
   app.patch('/api/me', { preHandler: authenticate }, async (req, reply) => {
-    const { display_name, unit, current_password, new_password, height_cm } = req.body ?? {};
+    const { display_name, unit, current_password, new_password, height_cm, default_reps } = req.body ?? {};
     if (unit !== undefined && !['kg', 'lb'].includes(unit)) return reply.code(400).send({ error: 'Unit must be kg or lb' });
     // Check everything before changing anything.
     const display = display_name === undefined ? null : cleanDisplayName(display_name) || null;
     const newPassword = new_password === undefined ? undefined : parseNewPassword(new_password, 'New password');
+    if (default_reps !== undefined && !(Number.isInteger(default_reps) && default_reps >= 1 && default_reps <= 100)) {
+      return reply.code(400).send({ error: 'Default reps must be a whole number from 1 to 100' });
+    }
     const height = height_cm === undefined || height_cm === null || height_cm === '' ? null : Number(height_cm);
     if (height !== null && !(height >= 50 && height <= 272)) return reply.code(400).send({ error: 'Enter a height between 50 and 272 cm' });
     if (newPassword !== undefined) {
@@ -232,6 +235,7 @@ export default async function authRoutes(app) {
       db.prepare('UPDATE users SET password_hash = ? WHERE id = ?').run(await hashPassword(newPassword), req.user.id);
       db.prepare('DELETE FROM sessions WHERE user_id = ? AND token_hash != ?').run(req.user.id, req.tokenHash);
     }
+    if (default_reps !== undefined) db.prepare('UPDATE users SET default_reps = ? WHERE id = ?').run(default_reps, req.user.id);
     if (height_cm !== undefined) {
       db.prepare('UPDATE users SET height_cm = ? WHERE id = ?').run(height === null ? null : Math.round(height * 10) / 10, req.user.id);
     }
