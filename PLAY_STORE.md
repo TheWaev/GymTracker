@@ -40,10 +40,17 @@ Then set these in `docker-compose.yml` (or a `.env` file beside it) and run `doc
 | `REGISTRATION` | `invite` (or `closed`) | **Important.** `open` lets anyone on the internet sign up |
 | `INVITE_CODE` | a code you give your testers | Needed with `invite` |
 | `TRUST_PROXY` | `172.17.0.1,cloudflare`: the proxy as the container sees it, then Cloudflare's edge | Only those hops may set the client IP, so the wrong-password limit can't be dodged with a fake `X-Forwarded-For`. The default, `false`, believes nobody |
-| `ADMIN_USERS` | your username | Admins may edit or delete any machine, including the built-in ones; everyone else only the machines they added |
 | `OPERATOR_NAME` | who runs it, e.g. `Patch In Labs` | Shown on the privacy and deletion pages |
 | `PRIVACY_CONTACT_EMAIL` | an address you read | Shown on the privacy and deletion pages; Play wants a contact |
 | `PUBLIC_URL` | `https://repfoundry.patchin.co.uk` | Needed later for Google / Apple sign-in |
+
+Then make your own account an admin, so it can edit or delete any machine, including the built-in ones (everyone else can only change the machines they added):
+
+```bash
+docker exec gymtracker node scripts/set-admin.mjs <your username>           # --remove to take it away; no name lists admins
+```
+
+Admin rights belong to the account, so deleting it removes them and a new account with the same username doesn't get them.
 
 Check: `https://repfoundry.patchin.co.uk/delete-account` opens without signing in. The product website at `patchinlabs.co.uk/repfoundry/` links to it, so the two addresses must stay as they are, or change `APP_URL` in the website's `src/content/repfoundry.ts`.
 

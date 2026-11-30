@@ -33,10 +33,9 @@ function clean(body) {
   return out;
 }
 
-// Machines are shared, so only whoever added one, or an admin (ADMIN_USERS, a comma-separated list of usernames), may
+// Machines are shared, so only whoever added one, or an admin (users.is_admin, set with scripts/set-admin.mjs), may
 // change or delete it. Admins also look after the built-in catalogue. Everyone keeps their own notes on any machine.
-const ADMIN_USERS = new Set((process.env.ADMIN_USERS || '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean));
-const canEdit = (m, user) => m.created_by === user.id || ADMIN_USERS.has(user.username.toLowerCase());
+const canEdit = (m, user) => m.created_by === user.id || user.is_admin === 1;
 
 function machineWithNotes(id, user) {
   const m = db.prepare('SELECT * FROM machines WHERE id = ?').get(id);
