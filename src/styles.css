@@ -118,9 +118,10 @@ a { color: var(--fg); text-underline-offset: 3px; }
 :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 
 /* ---------- Layout ---------- */
+/* The status bar's inset is padding on the sticky header, not on the page, so the header keeps clear of the status
+   bar after scrolling instead of sliding under it. */
 .app {
   min-height: 100dvh;
-  padding-top: env(safe-area-inset-top);
   padding-bottom: calc(var(--nav-height) + env(safe-area-inset-bottom) + 24px);
 }
 .header {
@@ -130,8 +131,8 @@ a { color: var(--fg); text-underline-offset: 3px; }
   display: flex;
   align-items: center;
   gap: 12px;
-  height: 56px;
-  padding: 0 16px;
+  height: calc(56px + env(safe-area-inset-top));
+  padding: env(safe-area-inset-top) 16px 0;
   background: color-mix(in srgb, var(--bg) 88%, transparent);
   backdrop-filter: blur(12px);
   border-bottom: 1px solid var(--line);
