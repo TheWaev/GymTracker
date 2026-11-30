@@ -151,6 +151,12 @@ CREATE TABLE IF NOT EXISTS station_machines (
   position   INTEGER NOT NULL,
   machine_id INTEGER NOT NULL REFERENCES machines(id) ON DELETE CASCADE,
   PRIMARY KEY (group_key, machine_id)
+);
+-- Precor codes found live to lead to a multi-station, and which group of station_machines they open.
+CREATE TABLE IF NOT EXISTS station_group_codes (
+  code      TEXT PRIMARY KEY,
+  group_key TEXT NOT NULL,
+  name      TEXT NOT NULL
 )`);
 
 // Model numbers (e.g. "Vitality VSL602") aren't shown any more.

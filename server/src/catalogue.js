@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { db, qrKey, transaction } from './db.js';
-import { resolvePrecorCode } from './precor.js';
+import { resolvePrecorCode, resolvePrecorLink } from './precor.js';
 
 const load = (file) => JSON.parse(readFileSync(new URL(file, import.meta.url), 'utf8'));
 
@@ -16,6 +16,7 @@ const cardioMachines = load('./cardio-machines.json');
 const freeWeights = load('./free-weights.json');
 // Precor multi-stations: one QR code on every station, and a machine for each exercise, with Precor's video.
 // Keyed by the letters of the code: Precor sends every "rms…" code to the same Resolute Multi-Station videos.
+// Others are found live (machineForPrecorCode) and kept in station_group_codes.
 const multiStations = load('./multi-stations.json');
 const multiStationsByKey = new Map(multiStations.map((g) => [g.key, g]));
 
@@ -27,14 +28,18 @@ for (const [code, guide] of Object.entries(guides)) {
 }
 const guideFor = (code, name) => guides[code] ?? guidesByName.get(name.toLowerCase());
 
+// First match wins, so a plain "press" comes last: leg and shoulder presses keep their own group.
 const CATEGORY_WORDS = [
-  ['Legs', /leg|calf|glute|thigh|squat|hip/i],
+  ['Legs', /leg|calf|glute|thigh|squat|hip|abduct|adduct|lunge/i],
   ['Chest', /chest|pec|fly|incline|decline|bench/i],
-  ['Back', /row|pulldown|pull-down|lat\b|back/i],
+  ['Back', /row|pulldown|pull-down|pull-?up|chin-?up|lat\b|back/i],
   ['Shoulders', /shoulder|lateral|delt/i],
   ['Arms', /bicep|tricep|curl|dip/i],
-  ['Core', /abdom|\bab\b|crunch|torso|core/i],
+  ['Core', /abdom|\bab\b|crunch|torso|core|chop|rotation|twist|oblique/i],
+  ['Chest', /press/i],
 ];
+
+const categoryFor = (name) => CATEGORY_WORDS.find(([, re]) => re.test(name))?.[0] ?? 'Other';
 
 export const precorQrValue = (code) => `https://www.precor.com/${code}`;
 const precorVideo = (mediaId) => `https://precor-3.wistia.com/medias/${mediaId}`;
@@ -45,7 +50,7 @@ function machineFields({ code, name, media_id }) {
     name,
     brand: 'Precor',
     qr_value: precorQrValue(code),
-    category: guide?.category ?? CATEGORY_WORDS.find(([, re]) => re.test(name))?.[0] ?? 'Other',
+    category: guide?.category ?? categoryFor(name),
     muscles: guide?.muscles ?? null,
     instructions: guide?.instructions.join('\n') ?? null,
     // The video itself: Precor's own short links only work for some lines in lower case (precor.com/vpl03 is a 404).
@@ -107,7 +112,8 @@ export function seedGymMachines() {
 
 // The multi-station a Precor code belongs to, with its stations and their machines to pick from, or null.
 export function multiStationFor(code) {
-  const group = multiStationsByKey.get(code.slice(0, 3));
+  const group = multiStationsByKey.get(code.match(/^[a-z]+/)?.[0])
+    ?? db.prepare('SELECT group_key AS key, name FROM station_group_codes WHERE code = ?').get(code);
   if (!group) return null;
   const rows = db.prepare(`
     SELECT s.station, m.id, m.name, m.muscles, m.category, m.kind, m.equipment
@@ -136,14 +142,39 @@ function allowLiveLookup(userId) {
   return true;
 }
 
-// Find or create the machine for a Precor code. Returns its id, or null if Precor has no such machine.
+// A channel of videos found live (a multi-station): each video becomes a machine, grouped by station, and the code
+// opens them to pick from. A channel we already ship, or found from another code, is reused rather than added twice.
+function addChannel(code, channel) {
+  const shipped = multiStations.find((g) => g.channel === channel.id);
+  const key = shipped?.key ?? `wistia:${channel.id}`;
+  transaction(() => {
+    if (!shipped && !db.prepare('SELECT 1 FROM station_machines WHERE group_key = ?').get(key)) {
+      const names = new Set();
+      channel.stations.forEach((station, s) => station.exercises.forEach((ex, e) => {
+        // The same exercise can appear at two stations (a pull-up on the chin bar and on the pulleys).
+        const name = names.has(ex.name.toLowerCase()) ? `${ex.name} (${station.name})` : ex.name;
+        names.add(name.toLowerCase());
+        const { lastInsertRowid } = db.prepare(`
+          INSERT INTO machines (name, brand, category, info_url) VALUES (?, 'Precor', ?, ?)`)
+          .run(name, categoryFor(name), precorVideo(ex.media_id));
+        db.prepare('INSERT INTO station_machines (group_key, station, position, machine_id) VALUES (?, ?, ?, ?)')
+          .run(key, station.name, s * 100 + e, lastInsertRowid);
+      }));
+    }
+    db.prepare('INSERT OR REPLACE INTO station_group_codes (code, group_key, name) VALUES (?, ?, ?)')
+      .run(code, key, shipped?.name ?? channel.name);
+  });
+}
+
+// Find or create the machine for a Precor code, looking it up with Precor if it's new to us.
+// Returns { id } for a machine, { multiStation } for a multi-station to pick from, or null if Precor has neither.
 export async function machineForPrecorCode(code, userId) {
   const known = catalogue.get(code);
-  if (known) return addPrecorMachine(known);
+  if (known) return { id: addPrecorMachine(known) };
   if (!LIVE_LOOKUP || (misses.get(code) ?? 0) > Date.now() || !allowLiveLookup(userId)) return null;
   let found = null;
   try {
-    found = await resolvePrecorCode(code);
+    found = (await resolvePrecorCode(code)) ?? (await resolvePrecorLink(code));
   } catch {
     // Network trouble: treat as not found for now.
   }
@@ -151,6 +182,10 @@ export async function machineForPrecorCode(code, userId) {
     misses.set(code, Date.now() + 60 * 60_000);
     return null;
   }
+  if (found.channel) {
+    addChannel(code, found.channel);
+    return { multiStation: multiStationFor(code), added: found.channel.name };
+  }
   catalogue.set(code, found);
-  return addPrecorMachine(found);
+  return { id: addPrecorMachine(found), added: found.name };
 }

@@ -79,8 +79,10 @@ export default async function machineRoutes(app) {
     const existing = keys.map((k) => db.prepare('SELECT id FROM machines WHERE qr_key = ?').get(k)).find(Boolean);
     if (existing) return machineWithNotes(existing.id, req.user);
     if (code) {
-      const id = await machineForPrecorCode(code, req.user.id);
-      if (id) return { ...machineWithNotes(id, req.user), discovered: true };
+      const found = await machineForPrecorCode(code, req.user.id);
+      if (found?.added) req.log.info({ code, name: found.added }, 'added from Precor');
+      if (found?.multiStation) return { multi_station: found.multiStation };
+      if (found) return { ...machineWithNotes(found.id, req.user), discovered: true };
     }
     req.log.info(scanForLog(value, code), 'scan found no machine');
     return reply.code(404).send({
