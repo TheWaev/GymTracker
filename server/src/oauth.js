@@ -12,7 +12,7 @@
 import { createHash, createPrivateKey, randomBytes, sign } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { db } from './db.js';
-import { createSession, INVITE_CODE, NO_PASSWORD, publicUser, REGISTRATION, userFromRequest } from './auth.js';
+import { createSession, matchesInviteCode, NO_PASSWORD, publicUser, REGISTRATION, userFromRequest } from './auth.js';
 import { cleanText } from './validation.js';
 
 const PUBLIC_URL = (process.env.PUBLIC_URL || '').replace(/\/+$/, '');
@@ -141,7 +141,7 @@ function signInUser(provider, claims, state, appleUser) {
   if (identity) return identity.user_id;
 
   if (REGISTRATION === 'closed') throw new Error('New accounts are closed. Sign in with your username, then connect it in Settings.');
-  if (REGISTRATION === 'invite' && (!INVITE_CODE || state.invite !== INVITE_CODE)) throw new Error('Enter a valid invite code first');
+  if (REGISTRATION === 'invite' && !matchesInviteCode(state.invite)) throw new Error('Enter a valid invite code first');
 
   const appleName = appleUser?.name ? `${appleUser.name.firstName ?? ''} ${appleUser.name.lastName ?? ''}` : '';
   const displayName = cleanText(claims.name || appleName, 60) || cleanText(email?.split('@')[0], 60) || 'Gym user';
@@ -172,7 +172,7 @@ export default async function oauthRoutes(app) {
     const verifier = PROVIDERS[provider].pkce ? b64url(randomBytes(32)) : null;
     states.set(state, {
       provider, nonce, verifier, binding: sha256(binding).toString('hex'), expires: Date.now() + STATE_TTL_MS,
-      linkUserId: req.body?.link ? user.id : null, invite: cleanText(req.body?.invite_code, 100),
+      linkUserId: req.body?.link ? user.id : null, invite: typeof req.body?.invite_code === 'string' ? req.body.invite_code.slice(0, 200) : '',
     });
 
     const p = PROVIDERS[provider];

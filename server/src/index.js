@@ -47,9 +47,11 @@ async function build(opts = {}) {
   });
 
   // Browsers must not guess content types, and no other site may show the app in a frame.
+  // API responses are per user, so no browser, proxy or CDN may keep a copy.
   app.addHook('onSend', async (req, reply) => {
     reply.header('X-Content-Type-Options', 'nosniff');
     reply.header('X-Frame-Options', 'DENY');
+    if (req.url.startsWith('/api/')) reply.header('Cache-Control', 'no-store');
   });
 
   app.get('/api/health', async () => ({ ok: true }));
@@ -71,6 +73,9 @@ async function build(opts = {}) {
 }
 
 seedGymMachines();
+if (process.env.ADMIN_USERS) {
+  console.warn('ADMIN_USERS is no longer used. Make an account an admin with: node scripts/set-admin.mjs <username>');
+}
 
 const http = await build();
 await http.listen({ port: PORT, host: '0.0.0.0' });

@@ -30,6 +30,14 @@ async function verifyPassword(password, stored) {
 
 const sha256 = (s) => createHash('sha256').update(s).digest('hex');
 
+// Constant-time, so response times don't give the invite code away a character at a time. Comparing fixed-length
+// digests also hides its length.
+export function matchesInviteCode(value) {
+  if (!INVITE_CODE || typeof value !== 'string') return false;
+  const digest = (s) => createHash('sha256').update(s).digest();
+  return timingSafeEqual(digest(value), digest(INVITE_CODE));
+}
+
 export function createSession(userId) {
   const token = randomBytes(32).toString('base64url');
   const expires = new Date(Date.now() + SESSION_DAYS * 864e5).toISOString();
@@ -43,16 +51,38 @@ export function publicUser(u) {
 }
 
 // Small in-memory brake on password guessing: 10 failures per 15 minutes per IP.
+// IPv6 addresses count per /64, since one connection usually gets a whole /64 and could rotate through it.
+// At most MAX_TRACKED addresses are remembered, so rotating addresses can't grow memory without limit.
 const failures = new Map();
+const MAX_TRACKED = 10_000;
+
+function rateLimitKey(ip) {
+  const addr = String(ip ?? '').split('%')[0];
+  if (!addr.includes(':') || addr.toLowerCase().startsWith('::ffff:')) return addr;
+  const [head, tail] = addr.split('::');
+  const left = head ? head.split(':') : [];
+  const right = tail ? tail.split(':') : [];
+  const groups = tail === undefined ? left : [...left, ...Array(Math.max(0, 8 - left.length - right.length)).fill('0'), ...right];
+  return `${groups.slice(0, 4).map((g) => (parseInt(g, 16) || 0).toString(16)).join(':')}::/64`;
+}
+
 function tooManyFailures(ip) {
-  const entry = failures.get(ip);
+  const entry = failures.get(rateLimitKey(ip));
   if (!entry || entry.resetAt < Date.now()) return false;
   return entry.count >= 10;
 }
 function recordFailure(ip) {
-  const entry = failures.get(ip);
-  if (!entry || entry.resetAt < Date.now()) failures.set(ip, { count: 1, resetAt: Date.now() + 15 * 60e3 });
-  else entry.count++;
+  const key = rateLimitKey(ip);
+  const now = Date.now();
+  const entry = failures.get(key);
+  if (entry && entry.resetAt >= now) { entry.count++; return; }
+  failures.delete(key);
+  if (failures.size >= MAX_TRACKED) {
+    for (const [k, v] of failures) if (v.resetAt < now) failures.delete(k);
+    // Still full: forget the oldest entries (a Map keeps insertion order).
+    for (const k of failures.keys()) { if (failures.size < MAX_TRACKED) break; failures.delete(k); }
+  }
+  failures.set(key, { count: 1, resetAt: now + 15 * 60e3 });
 }
 
 // The signed-in user for a request's bearer token, or null.
@@ -142,7 +172,7 @@ export default async function authRoutes(app) {
   app.post('/api/auth/register', async (req, reply) => {
     const { username, password, display_name, invite_code } = req.body ?? {};
     if (REGISTRATION === 'closed') return reply.code(403).send({ error: 'Registration is closed' });
-    if (REGISTRATION === 'invite' && (!INVITE_CODE || invite_code !== INVITE_CODE)) {
+    if (REGISTRATION === 'invite' && !matchesInviteCode(invite_code)) {
       return reply.code(403).send({ error: 'Invalid invite code' });
     }
     const name = parseNewUsername(username);
