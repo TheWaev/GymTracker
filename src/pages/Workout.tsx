@@ -302,7 +302,7 @@ function CelebrationSheet({ records, onClose }: { records: Exercise[]; onClose: 
     celebrate();
   }, []);
   return (
-    <dialog ref={dialog} className="sheet" onClose={onClose} style={{ padding: 0, background: 'transparent', border: 0 }}>
+    <dialog ref={dialog} className="sheet celebration-sheet" onClose={onClose}>
       <ShineBorder className="celebration">
         <span className="label">Workout finished</span>
         <h2>{records.length === 1 ? 'New personal best!' : `${records.length} new personal bests!`}</h2>

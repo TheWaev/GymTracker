@@ -682,6 +682,9 @@ dialog.sheet::backdrop { background: rgba(0, 0, 0, 0.6); }
 
 /* PB celebration */
 .celebration { display: grid; gap: 16px; padding: 24px 20px; border-radius: var(--radius-lg); background: var(--surface-2); }
+/* The PB sheet draws its own card, so the sheet itself is bare, but it keeps the room for Android's navigation bar
+   that every sheet has. (It had padding: 0, which put "Nice" under the bar.) */
+dialog.sheet.celebration-sheet { padding: 0 0 env(safe-area-inset-bottom); background: transparent; border: 0; }
 
 /* ---------- Body ---------- */
 .bmi-scale { margin-top: 8px; }
