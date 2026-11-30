@@ -1,15 +1,16 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { api, type DemographicField, type DemographicValues, type Demographics } from '../api';
 import { useAuth, useUser } from '../auth';
+import { Link } from 'react-router-dom';
 
 const FIELDS: DemographicField[] = ['age_band', 'region', 'gender', 'experience'];
 const NONE: DemographicValues = { age_band: null, region: null, gender: null, experience: null };
 
+// Kept short: the privacy policy explains the rest (groups of 5 or more, never sold or shared, how to clear them).
 export function AboutYouExplainer() {
   return (
     <p className="muted" style={{ fontSize: '0.875rem' }}>
-      Optional. Your answers help us understand who uses RepFoundry. They are only ever counted in groups of 5 or more
-      people, nobody else using the app can see them, and they are never sold or shared. Change or clear them any time in Settings.
+      Optional, and you can change or clear them any time in Settings. <Link to="/privacy">How we use them</Link>
     </p>
   );
 }
