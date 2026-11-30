@@ -4,6 +4,7 @@ import { api, localWorkoutName, type Insights as InsightsData, type Workout, typ
 import { useUser } from '../auth';
 import { ChevronRight, HistoryIcon, PlusIcon, ScanIcon } from '../components/Icons';
 import { Insights } from '../components/Insights';
+import { AboutYouPrompt } from '../components/AboutYou';
 import { Header } from '../components/Layout';
 import { formatDuration, fromLocalInput, relativeDay, toLocalInput } from '../format';
 
@@ -95,6 +96,7 @@ export function Home() {
   return (
     <>
       <Header title="Today" />
+      {!user.demographics_asked && <AboutYouPrompt />}
       <main className="page">
         <div className="stack" style={{ gap: 4 }}>
           <span className="label">Hi {user.display_name}</span>

@@ -102,6 +102,26 @@ CREATE TABLE IF NOT EXISTS body_weights (
   notes       TEXT
 );
 CREATE INDEX IF NOT EXISTS body_weights_user ON body_weights(user_id, measured_at);
+
+-- Profile pictures: small square images, resized and re-encoded on the device (which drops photo metadata such as GPS).
+CREATE TABLE IF NOT EXISTS avatars (
+  user_id    INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  mime       TEXT NOT NULL CHECK (mime IN ('image/jpeg', 'image/png', 'image/webp')),
+  data       BLOB NOT NULL,
+  updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+);
+
+-- Optional "about you" answers, only ever reported in groups (see profile.js). A row means the user has been asked;
+-- a null field means "prefer not to say". consented_at is when they last saved at least one answer.
+CREATE TABLE IF NOT EXISTS demographics (
+  user_id      INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  age_band     TEXT,
+  region       TEXT,
+  gender       TEXT,
+  experience   TEXT,
+  consented_at TEXT,
+  updated_at   TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+);
 `);
 
 // Values always go into SQL as bound parameters (?). Table and column names can't be bound, so the few places that

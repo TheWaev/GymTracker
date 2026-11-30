@@ -7,6 +7,31 @@ export type Provider = 'google' | 'apple';
 export interface User {
   id: number; username: string; display_name: string; unit: Unit; height_cm: number | null;
   has_password: boolean; identities: Provider[];
+  /** When the profile picture last changed, or null without one. Changes whenever a new picture is saved. */
+  avatar_updated_at: string | null;
+  /** Whether the optional "about you" questions have been shown (answered or skipped). */
+  demographics_asked: boolean;
+  is_admin: boolean;
+}
+
+export type DemographicField = 'age_band' | 'region' | 'gender' | 'experience';
+export type DemographicValues = Record<DemographicField, string | null>;
+export interface Demographics {
+  asked: boolean;
+  values: DemographicValues;
+  options: Record<DemographicField, { label: string; options: { value: string; label: string }[] }>;
+}
+export interface Analytics {
+  /** Groups smaller than this are hidden (their numbers are null). */
+  min_group: number;
+  active_days: number;
+  total_users: number;
+  answered: number | null;
+  fields: {
+    field: DemographicField;
+    label: string;
+    groups: { value: string | null; label: string; users: number | null; active_share: number | null; workouts_per_user: number | null }[];
+  }[];
 }
 export type ExerciseKind = 'strength' | 'cardio';
 export type Equipment = 'barbell' | 'dumbbell' | 'kettlebell' | 'bodyweight';
@@ -171,6 +196,14 @@ export async function api<T>(path: string, init: { method?: string; body?: unkno
     throw new ApiError(data?.error ?? `Request failed (${res.status})`, res.status);
   }
   return data as T;
+}
+
+/** Binary responses (the profile picture), or null on 404. */
+export async function apiBlob(path: string): Promise<Blob | null> {
+  const res = await fetch(serverUrl() + path, { headers: token ? { Authorization: `Bearer ${token}` } : {} });
+  if (res.status === 404) return null;
+  if (!res.ok) throw new ApiError(`Request failed (${res.status})`, res.status);
+  return res.blob();
 }
 
 export function localWorkoutName(date = new Date()) {

@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { useAuth } from '../auth';
+import { Avatar } from '../avatar';
 import { BackIcon, DumbbellIcon, HistoryIcon, HomeIcon, LogoMark, ScaleIcon, ScanIcon, SettingsIcon } from './Icons';
 
 export function Layout() {
@@ -19,6 +21,7 @@ export function Layout() {
 
 export function Header({ title, back, actions }: { title: ReactNode; back?: boolean; actions?: ReactNode }) {
   const navigate = useNavigate();
+  const { user } = useAuth();
   return (
     <header className="header">
       {back ? (
@@ -32,7 +35,7 @@ export function Header({ title, back, actions }: { title: ReactNode; back?: bool
       {actions}
       {!back && (
         <NavLink to="/settings" className="icon-btn" aria-label="Settings" style={{ marginRight: -12 }}>
-          <SettingsIcon />
+          {user?.avatar_updated_at ? <Avatar user={user} size={30} /> : <SettingsIcon />}
         </NavLink>
       )}
     </header>

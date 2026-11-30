@@ -1,7 +1,7 @@
 import { PublicPage } from '../components/PublicPage';
 import { usePublicConfig } from '../publicConfig';
 
-const UPDATED = '28 November 2026';
+const UPDATED = '30 November 2026';
 
 // Draft privacy policy written from what the app and server actually do. Review it before publishing.
 export function Privacy() {
@@ -23,6 +23,10 @@ export function Privacy() {
         <li><strong>Workouts:</strong> dates and times, the machines and exercises you log, and for each set the weight, reps, set type, effort (RPE) and notes. For cardio: time, distance, level, calories and average heart rate, if you enter them.</li>
         <li><strong>Body measurements:</strong> weigh-ins (weight, date and any note) and your height, used to work out your BMI.</li>
         <li><strong>Machine setup notes</strong> you write, such as seat positions.</li>
+        <li><strong>Profile picture</strong>, if you add one. The app shrinks it to a small square on your device first, which also
+          removes hidden photo details such as where it was taken.</li>
+        <li><strong>About you</strong>, if you choose to answer: your age band (such as 25–34), the region you live in (such as
+          Scotland), your gender, and how long you have been training. Every question can be left as "Prefer not to say".</li>
         <li><strong>Technical data:</strong> a sign-in token kept on your device, and your IP address, which the server uses briefly to limit repeated wrong passwords and which may appear in its logs.</li>
       </ul>
 
@@ -35,13 +39,19 @@ export function Privacy() {
         If you take a photo of a code, it is read on your device and then discarded.</p>
 
       <h2>How we use it</h2>
-      <p>Only to run the app for you: your workout history, personal bests, insights and charts. We do not sell your data, show
-        adverts, use analytics or tracking tools, or share your data with anyone else.</p>
+      <p>To run the app for you: your workout history, personal bests, insights and charts. We do not sell your data, show
+        adverts, use third-party analytics or tracking tools, or share your data with anyone else.</p>
+      <p>Your "about you" answers are also used, with your consent, for statistics about who uses RepFoundry: for example how
+        many members are in each age band, and how active each group is. The people who run the server only see these as totals
+        for groups of 5 or more people, never anyone's individual answers. The answers stay linked to your account so you can
+        change or clear them in <strong>Settings → About you</strong> at any time, which withdraws your consent; they are
+        deleted with your account.</p>
       <p>When you scan a Precor machine the app doesn't know yet, the server looks the machine up with Precor and its video host
         Wistia. Only the machine's code is sent, never anything about you.</p>
 
       <h2>Who can see your data</h2>
-      <p>Your workouts, sets, weigh-ins, height and setup notes are private to your account. The list of machines and exercises is shared
+      <p>Your workouts, sets, weigh-ins, height, setup notes, profile picture and "about you" answers are private to your account.
+        Statistics about members only ever show groups of 5 or more people. The list of machines and exercises is shared
         by everyone on the server, including any you add, but it doesn't show who added them. The people who run the server can access
         the database to keep it working.</p>
 

@@ -2,6 +2,7 @@ import { BrowserRouter, HashRouter, Navigate, Route, Routes } from 'react-router
 import { inApp } from './api';
 import { useAuth } from './auth';
 import { Layout } from './components/Layout';
+import { Analytics } from './pages/Analytics';
 import { Body } from './pages/Body';
 import { DeleteAccount } from './pages/DeleteAccount';
 import { History } from './pages/History';
@@ -51,6 +52,7 @@ export function App() {
           <Route path="history" element={<History />} />
           <Route path="body" element={<Body />} />
           <Route path="settings" element={<Settings />} />
+          {user.is_admin && <Route path="analytics" element={<Analytics />} />}
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
       </Routes>

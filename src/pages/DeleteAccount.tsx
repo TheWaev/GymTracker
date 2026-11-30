@@ -38,7 +38,8 @@ export function DeleteAccount() {
       ) : (<>
         <p>This deletes, straight away and for good:</p>
         <ul>
-          <li>your account: username, display name, password and height</li>
+          <li>your account: username, display name, password, height and profile picture</li>
+          <li>your "about you" answers (age band, region, gender, training experience)</li>
           <li>every workout, set and cardio session you've logged</li>
           <li>your weigh-ins and machine setup notes</li>
           <li>any Google or Apple sign-in linked to it</li>

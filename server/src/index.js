@@ -10,6 +10,7 @@ import oauthRoutes from './oauth.js';
 import machineRoutes from './machines.js';
 import workoutRoutes from './workouts.js';
 import bodyRoutes from './body.js';
+import profileRoutes from './profile.js';
 
 const PORT = Number(process.env.PORT || 3930);
 const HTTPS_PORT = Number(process.env.HTTPS_PORT || 3931);
@@ -60,6 +61,7 @@ async function build(opts = {}) {
   await app.register(machineRoutes);
   await app.register(workoutRoutes);
   await app.register(bodyRoutes);
+  await app.register(profileRoutes);
 
   if (existsSync(STATIC_DIR)) {
     await app.register(fastifyStatic, { root: STATIC_DIR });

@@ -47,7 +47,13 @@ export function createSession(userId) {
 
 export function publicUser(u) {
   const identities = db.prepare('SELECT provider FROM identities WHERE user_id = ?').all(u.id).map((r) => r.provider);
-  return { id: u.id, username: u.username, display_name: u.display_name, unit: u.unit, height_cm: u.height_cm, has_password: u.password_hash !== NO_PASSWORD, identities };
+  const avatar = db.prepare('SELECT updated_at FROM avatars WHERE user_id = ?').get(u.id);
+  const asked = db.prepare('SELECT 1 FROM demographics WHERE user_id = ?').get(u.id);
+  return {
+    id: u.id, username: u.username, display_name: u.display_name, unit: u.unit, height_cm: u.height_cm,
+    has_password: u.password_hash !== NO_PASSWORD, identities,
+    avatar_updated_at: avatar?.updated_at ?? null, demographics_asked: Boolean(asked), is_admin: u.is_admin === 1,
+  };
 }
 
 // Small in-memory brake on password guessing: 10 failures per 15 minutes per IP.

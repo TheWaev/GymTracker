@@ -129,20 +129,23 @@ General:
 - **Data is collected:** yes.
 - **Encrypted in transit:** yes (release builds are HTTPS-only).
 - **Users can ask for deletion:** yes, in the app and at the URL.
-- **Shared with third parties:** no. No ads, analytics, crash reporting or advertising ID, and nothing is sold.
+- **Shared with third parties:** no. No ads, third-party analytics, crash reporting or advertising ID, and nothing is sold. The optional "about you" answers feed the server's own member statistics (groups of 5+, admins only), which counts as collection for *Analytics*, not sharing.
 
 | Play data type | What happens | Collected | Shared | Optional? | Purposes |
 | --- | --- | --- | --- | --- | --- |
 | Personal info → **Name** | Display name, and the name Google or Apple shares if used | Yes | No | Required (defaults to the username) | App functionality, Account management |
 | Personal info → **Email address** | Only when signing in with Google or Apple | Yes | No | Optional | Account management |
 | Personal info → **User IDs** | Username, account id, the Google / Apple account id | Yes | No | Required | App functionality, Account management |
+| Personal info → **Other info** | Optional "about you" answers: age band, gender and training experience | Yes | No | Optional | Analytics |
+| Location → **Approximate location** | Optional "about you" region, chosen by the user from a list (never read from the device) | Yes | No | Optional | Analytics |
+| Photos and videos → **Photos** | Optional profile picture, shrunk and stripped of metadata on the device; only its owner sees it | Yes | No | Optional | App functionality |
 | Health and fitness → **Fitness info** | Workouts, sets, cardio time, distance and calories | Yes | No | Optional | App functionality |
 | Health and fitness → **Health info** | Body weight, height (for BMI) and average heart rate | Yes | No | Optional | App functionality |
 | App activity → **Other user-generated content** | Workout, set and machine setup notes | Yes | No | Optional | App functionality |
-| Photos and videos | The camera reads QR codes on the phone; nothing is uploaded | No | | | |
-| Everything else | Location, contacts, messages, files, web history, installed apps, diagnostics | No | | | |
+| Videos | The camera reads QR codes on the phone; no scans or videos are uploaded | No | | | |
+| Everything else | Precise location, contacts, messages, files, web history, installed apps, diagnostics | No | | | |
 
-IP addresses appear briefly in the server's logs and the wrong-password limiter. They aren't used for location (unverified whether Play wants them declared). The privacy policy mentions them.
+The region is typed by the user, not taken from the device, so it may not strictly be "location" in Play's sense; declaring it as approximate location is the cautious choice (unverified). IP addresses appear briefly in the server's logs and the wrong-password limiter. They aren't used for location (unverified whether Play wants them declared). The privacy policy mentions them.
 
 ## 10. Before you submit
 

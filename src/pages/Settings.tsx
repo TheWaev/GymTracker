@@ -3,7 +3,9 @@ import { Link } from 'react-router-dom';
 import { api, inApp, serverUrl, type Provider, type Unit, type User } from '../api';
 import { useAuth, useUser } from '../auth';
 import { HeightInput } from '../components/HeightInput';
-import { AppleIcon, CheckIcon, GoogleIcon, TrashIcon } from '../components/Icons';
+import { AboutYouCard } from '../components/AboutYou';
+import { Avatar, preparePicture } from '../avatar';
+import { AppleIcon, CameraIcon, CheckIcon, ChevronRight, GoogleIcon, TrashIcon } from '../components/Icons';
 import { Header } from '../components/Layout';
 import { applyTheme, getThemeSetting, type ThemeSetting } from '../theme';
 import { Switch } from '../components/Switch';
@@ -44,7 +46,7 @@ function DeleteAccountSheet() {
         <form className="stack" onSubmit={remove}>
           <h2>Delete your account?</h2>
           <p>This deletes, straight away and for good, your account (@{user.username}), every workout, set and cardio session,
-            your weigh-ins and height, your machine setup notes, and any Google or Apple sign-in linked to it.</p>
+            your weigh-ins and height, your machine setup notes, your profile picture and "about you" answers, and any Google or Apple sign-in linked to it.</p>
           <p className="muted" style={{ fontSize: '0.875rem' }}>Machines you added to the shared list stay for other members, without your name.</p>
           <label className="field">
             <span>{user.has_password ? 'Your password' : `Type your username (${user.username}) to confirm`}</span>
@@ -57,6 +59,52 @@ function DeleteAccountSheet() {
         </form>
       </dialog>
     </section>
+  );
+}
+
+// Choose, change or remove the profile picture. Only you see it.
+function ProfilePicture({ onMessage }: { onMessage: (m: { ok: boolean; text: string }) => void }) {
+  const user = useUser();
+  const { setUser } = useAuth();
+  const input = useRef<HTMLInputElement>(null);
+  const [busy, setBusy] = useState(false);
+
+  async function choose(file: File | undefined) {
+    if (!file) return;
+    setBusy(true);
+    try {
+      const image = await preparePicture(file);
+      setUser(await api<User>('/api/me/avatar', { method: 'PUT', body: { image } }));
+      onMessage({ ok: true, text: 'Profile picture saved.' });
+    } catch (e) {
+      onMessage({ ok: false, text: (e as Error).message });
+    } finally {
+      setBusy(false);
+      if (input.current) input.current.value = '';
+    }
+  }
+
+  async function remove() {
+    try {
+      setUser(await api<User>('/api/me/avatar', { method: 'DELETE' }));
+      onMessage({ ok: true, text: 'Profile picture removed.' });
+    } catch (e) {
+      onMessage({ ok: false, text: (e as Error).message });
+    }
+  }
+
+  return (
+    <div className="row">
+      <Avatar user={user} size={64} />
+      <div className="row wrap" style={{ gap: 8 }}>
+        <input ref={input} type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" hidden
+          onChange={(e) => choose(e.target.files?.[0])} />
+        <button type="button" className="btn small" disabled={busy} onClick={() => input.current?.click()}>
+          <CameraIcon />{busy ? 'Saving…' : user.avatar_updated_at ? 'Change picture' : 'Add a picture'}
+        </button>
+        {user.avatar_updated_at && <button type="button" className="btn small danger" onClick={remove}>Remove</button>}
+      </div>
+    </div>
   );
 }
 
@@ -119,6 +167,7 @@ export function Settings() {
       <main className="page">
         <section className="card stack">
           <span className="label">Signed in as @{user.username}</span>
+          <ProfilePicture onMessage={setMessage} />
           <label className="field">
             <span>Display name</span>
             <div className="row">
@@ -142,6 +191,18 @@ export function Settings() {
               options={[{ value: 'dark', label: 'Dark' }, { value: 'light', label: 'Light' }, { value: 'system', label: 'Match device' }]} />
           </div>
         </section>
+
+        <AboutYouCard />
+
+        {user.is_admin && (
+          <Link to="/analytics" className="card spread" style={{ textDecoration: 'none' }}>
+            <span className="stack" style={{ gap: 2 }}>
+              <strong>Member statistics</strong>
+              <span className="muted" style={{ fontSize: '0.875rem' }}>Who uses RepFoundry, in groups of 5 or more. Admins only.</span>
+            </span>
+            <ChevronRight width={20} />
+          </Link>
+        )}
 
         {!inApp && providers.length > 0 && (
           <section className="card stack">
