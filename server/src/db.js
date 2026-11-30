@@ -103,9 +103,25 @@ CREATE TABLE IF NOT EXISTS body_weights (
 CREATE INDEX IF NOT EXISTS body_weights_user ON body_weights(user_id, measured_at);
 `);
 
-const hasColumn = (table, column) => Boolean(db.prepare(`SELECT 1 FROM pragma_table_info('${table}') WHERE name = ?`).get(column));
+// Values always go into SQL as bound parameters (?). Table and column names can't be bound, so the few places that
+// build SQL around a name pass it through this first: only plain identifiers from our own code get through.
+export function sqlName(name) {
+  if (typeof name !== 'string' || !/^[a-z_][a-z0-9_]*$/.test(name)) throw new Error(`Not a valid SQL name: ${name}`);
+  return name;
+}
+
+// "UPDATE <table> SET a = ?, b = ? WHERE id = ?" for the fields in data. Its keys must come from a fixed list in our
+// code, never from the request; sqlName rejects anything else.
+export function updateRow(table, id, data) {
+  const cols = Object.keys(data);
+  if (!cols.length) return;
+  db.prepare(`UPDATE ${sqlName(table)} SET ${cols.map((c) => `${sqlName(c)} = ?`).join(', ')} WHERE id = ?`)
+    .run(...cols.map((c) => data[c]), id);
+}
+
+const hasColumn = (table, column) => Boolean(db.prepare('SELECT 1 FROM pragma_table_info(?) WHERE name = ?').get(sqlName(table), column));
 function addColumn(table, column, definition) {
-  if (!hasColumn(table, column)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`);
+  if (!hasColumn(table, column)) db.exec(`ALTER TABLE ${sqlName(table)} ADD COLUMN ${sqlName(column)} ${definition}`);
 }
 
 // Columns added after the first release.

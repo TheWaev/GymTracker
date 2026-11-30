@@ -13,6 +13,7 @@ import { createHash, createPrivateKey, randomBytes, sign } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { db } from './db.js';
 import { createSession, INVITE_CODE, NO_PASSWORD, publicUser, REGISTRATION, userFromRequest } from './auth.js';
+import { cleanText } from './validation.js';
 
 const PUBLIC_URL = (process.env.PUBLIC_URL || '').replace(/\/+$/, '');
 const STATE_TTL_MS = 10 * 60_000;
@@ -119,7 +120,6 @@ function checkClaims(provider, claims, nonce) {
   if (!claims.sub) throw new Error('Sign-in did not include an account id');
 }
 
-const cleanText = (s, max) => String(s ?? '').replace(/[\u0000-\u001f\u007f<>]/g, '').trim().slice(0, max);
 
 function uniqueUsername(email, name) {
   let base = (email?.split('@')[0] || name || 'user').toLowerCase().replace(/[^a-z0-9_.-]/g, '').slice(0, 24);

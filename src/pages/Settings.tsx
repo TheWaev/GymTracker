@@ -7,6 +7,7 @@ import { AppleIcon, CheckIcon, GoogleIcon, TrashIcon } from '../components/Icons
 import { Header } from '../components/Layout';
 import { applyTheme, getThemeSetting, type ThemeSetting } from '../theme';
 import { Switch } from '../components/Switch';
+import { DISPLAY_NAME_MAX, PASSWORD_MAX, PASSWORD_MIN, passwordProblem } from '../validation';
 
 // Delete my account (Google Play requires it in the app). Confirmed with the password, or the username
 // for accounts made through Google or Apple that have no password.
@@ -104,6 +105,8 @@ export function Settings() {
 
   async function changePassword(e: FormEvent) {
     e.preventDefault();
+    const problem = passwordProblem(next, 'New password');
+    if (problem) return setMessage({ ok: false, text: problem });
     await save({ current_password: current, new_password: next },
       user.has_password ? 'Password changed. Other devices have been signed out.' : 'Password set.');
     setCurrent('');
@@ -119,7 +122,7 @@ export function Settings() {
           <label className="field">
             <span>Display name</span>
             <div className="row">
-              <input className="input grow" value={displayName} onChange={(e) => setDisplayName(e.target.value)} />
+              <input className="input grow" maxLength={DISPLAY_NAME_MAX} value={displayName} onChange={(e) => setDisplayName(e.target.value)} />
               <button className="btn" onClick={() => save({ display_name: displayName }, 'Name saved.')}
                 disabled={!displayName.trim() || displayName === user.display_name}>Save</button>
             </div>
@@ -168,7 +171,7 @@ export function Settings() {
           )}
           <label className="field">
             <span>New password</span>
-            <input className="input" type="password" autoComplete="new-password" minLength={8} value={next} onChange={(e) => setNext(e.target.value)} required />
+            <input className="input" type="password" autoComplete="new-password" minLength={PASSWORD_MIN} maxLength={PASSWORD_MAX} value={next} onChange={(e) => setNext(e.target.value)} required />
           </label>
           <button className="btn" style={{ justifySelf: 'start' }}>{user.has_password ? 'Change password' : 'Set password'}</button>
         </form>

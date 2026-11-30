@@ -4,6 +4,7 @@ import { api, inApp, serverUrl, setServerUrl, type Provider, type User } from '.
 import { useAuth } from '../auth';
 import { ShineBorder } from '../components/Effects';
 import { AppleIcon, GoogleIcon, LogoMark } from '../components/Icons';
+import { DISPLAY_NAME_MAX, PASSWORD_MAX, PASSWORD_MIN, USERNAME_MAX, passwordProblem, usernameProblem } from '../validation';
 
 type Mode = 'signin' | 'register';
 
@@ -58,12 +59,16 @@ export function Login() {
   async function submit(e: FormEvent) {
     e.preventDefault();
     setError(null);
+    if (mode === 'register') {
+      const problem = usernameProblem(username) ?? passwordProblem(password);
+      if (problem) return setError(problem);
+    }
     setBusy(true);
     try {
       if (inApp) setServerUrl(server);
       const res = await api<{ token: string; user: User }>(
         mode === 'signin' ? '/api/auth/login' : '/api/auth/register',
-        { body: mode === 'signin' ? { username, password } : { username, password, display_name: displayName, invite_code: invite } },
+        { body: mode === 'signin' ? { username: username.trim(), password } : { username: username.trim(), password, display_name: displayName, invite_code: invite } },
       );
       signIn(res.token, res.user);
     } catch (err) {
@@ -97,18 +102,19 @@ export function Login() {
           )}
           <label className="field">
             <span>Username</span>
-            <input className="input" autoComplete="username" autoCapitalize="none" spellCheck={false}
+            <input className="input" autoComplete="username" autoCapitalize="none" spellCheck={false} maxLength={USERNAME_MAX}
               value={username} onChange={(e) => setUsername(e.target.value)} required />
           </label>
           {mode === 'register' && (
             <label className="field">
               <span>Display name <span className="muted">(optional)</span></span>
-              <input className="input" autoComplete="name" value={displayName} onChange={(e) => setDisplayName(e.target.value)} />
+              <input className="input" autoComplete="name" maxLength={DISPLAY_NAME_MAX} value={displayName} onChange={(e) => setDisplayName(e.target.value)} />
             </label>
           )}
           <label className="field">
             <span>Password</span>
-            <input className="input" type="password" minLength={mode === 'register' ? 8 : undefined}
+            <input className="input" type="password" minLength={mode === 'register' ? PASSWORD_MIN : undefined}
+              maxLength={mode === 'register' ? PASSWORD_MAX : undefined}
               autoComplete={mode === 'signin' ? 'current-password' : 'new-password'}
               value={password} onChange={(e) => setPassword(e.target.value)} required />
           </label>

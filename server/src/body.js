@@ -1,4 +1,4 @@
-import { db } from './db.js';
+import { db, updateRow } from './db.js';
 import { authenticate } from './auth.js';
 import { sendErrorsAsBadRequest } from './errors.js';
 
@@ -43,8 +43,7 @@ export default async function bodyRoutes(app) {
     const entry = db.prepare('SELECT * FROM body_weights WHERE id = ? AND user_id = ?').get(Number(req.params.id), req.user.id);
     if (!entry) return reply.code(404).send({ error: 'Weigh-in not found' });
     const data = parseEntry(req.body ?? {}, { partial: true });
-    const cols = Object.keys(data);
-    if (cols.length) db.prepare(`UPDATE body_weights SET ${cols.map((c) => `${c} = ?`).join(', ')} WHERE id = ?`).run(...cols.map((c) => data[c]), entry.id);
+    updateRow('body_weights', entry.id, data);
     return db.prepare('SELECT * FROM body_weights WHERE id = ?').get(entry.id);
   });
 

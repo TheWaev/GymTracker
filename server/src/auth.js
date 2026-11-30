@@ -2,6 +2,10 @@ import { createHash, randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
 import { db } from './db.js';
 import { enabledProviders } from './oauth.js';
+import { sendValidationErrorsAsBadRequest } from './errors.js';
+import {
+  cleanDisplayName, parseNewPassword, parseNewUsername, passwordForCheck, usernameForLookup,
+} from './validation.js';
 
 const scryptAsync = promisify(scrypt);
 const SESSION_DAYS = 90;
@@ -17,7 +21,7 @@ export async function hashPassword(password) {
 }
 
 async function verifyPassword(password, stored) {
-  if (!stored.startsWith('scrypt$')) return false;
+  if (password === null || !stored.startsWith('scrypt$')) return false;
   const [, saltB64, hashB64] = stored.split('$');
   const expected = Buffer.from(hashB64, 'base64');
   const actual = await scryptAsync(password, Buffer.from(saltB64, 'base64'), expected.length);
@@ -85,11 +89,26 @@ function deleteUser(id) {
 
 // Password-less accounts (made with Google or Apple) confirm by typing their username instead.
 async function confirmsOwnership(user, { password, confirm }) {
-  if (user.password_hash === NO_PASSWORD) return String(confirm ?? '').trim().toLowerCase() === user.username.toLowerCase();
-  return verifyPassword(String(password ?? ''), user.password_hash);
+  if (user.password_hash === NO_PASSWORD) return typeof confirm === 'string' && confirm.trim().toLowerCase() === user.username.toLowerCase();
+  return verifyPassword(passwordForCheck(password), user.password_hash);
+}
+
+// Checked instead of a real hash when there is no account (or it has no password), so a wrong guess takes as long
+// either way and the response time doesn't reveal which usernames exist.
+const DUMMY_HASH = await hashPassword(randomBytes(32).toString('base64'));
+
+// The account a username and password belong to, or null. Usernames that break the rules can't exist, so skip the lookup.
+async function userForCredentials(username, password) {
+  const name = usernameForLookup(username);
+  const user = name ? db.prepare('SELECT * FROM users WHERE username = ?').get(name) : undefined;
+  const hasPassword = Boolean(user) && user.password_hash !== NO_PASSWORD;
+  const matches = await verifyPassword(passwordForCheck(password), hasPassword ? user.password_hash : DUMMY_HASH);
+  return hasPassword && matches ? user : null;
 }
 
 export default async function authRoutes(app) {
+  sendValidationErrorsAsBadRequest(app);
+
   app.get('/api/auth/config', async () => ({
     registration: REGISTRATION, providers: enabledProviders(), operator: OPERATOR_NAME, privacy_contact: PRIVACY_CONTACT_EMAIL,
   }));
@@ -110,8 +129,8 @@ export default async function authRoutes(app) {
   app.post('/api/auth/delete-account', async (req, reply) => {
     if (tooManyFailures(req.ip)) return reply.code(429).send({ error: 'Too many attempts, try again in a few minutes' });
     const { username, password } = req.body ?? {};
-    const user = db.prepare('SELECT * FROM users WHERE username = ?').get(String(username ?? '').trim());
-    if (!user || user.password_hash === NO_PASSWORD || !(await verifyPassword(String(password ?? ''), user.password_hash))) {
+    const user = await userForCredentials(username, password);
+    if (!user) {
       recordFailure(req.ip);
       return reply.code(401).send({ error: 'Wrong username or password' });
     }
@@ -126,19 +145,14 @@ export default async function authRoutes(app) {
     if (REGISTRATION === 'invite' && (!INVITE_CODE || invite_code !== INVITE_CODE)) {
       return reply.code(403).send({ error: 'Invalid invite code' });
     }
-    const name = String(username ?? '').trim();
-    if (!/^[a-zA-Z0-9_.-]{3,32}$/.test(name)) {
-      return reply.code(400).send({ error: 'Username must be 3-32 letters, numbers, dots, dashes or underscores' });
-    }
-    if (typeof password !== 'string' || password.length < 8) {
-      return reply.code(400).send({ error: 'Password must be at least 8 characters' });
-    }
+    const name = parseNewUsername(username);
+    const newPassword = parseNewPassword(password);
+    const display = cleanDisplayName(display_name) || name;
     if (db.prepare('SELECT 1 FROM users WHERE username = ?').get(name)) {
       return reply.code(409).send({ error: 'That username is taken' });
     }
-    const display = String(display_name ?? '').trim() || name;
     const { lastInsertRowid } = db.prepare('INSERT INTO users (username, display_name, password_hash) VALUES (?, ?, ?)')
-      .run(name, display, await hashPassword(password));
+      .run(name, display, await hashPassword(newPassword));
     const user = db.prepare('SELECT * FROM users WHERE id = ?').get(lastInsertRowid);
     return { token: createSession(user.id), user: publicUser(user) };
   });
@@ -146,8 +160,8 @@ export default async function authRoutes(app) {
   app.post('/api/auth/login', async (req, reply) => {
     const { username, password } = req.body ?? {};
     if (tooManyFailures(req.ip)) return reply.code(429).send({ error: 'Too many attempts, try again in a few minutes' });
-    const user = db.prepare('SELECT * FROM users WHERE username = ?').get(String(username ?? '').trim());
-    if (!user || typeof password !== 'string' || !(await verifyPassword(password, user.password_hash))) {
+    const user = await userForCredentials(username, password);
+    if (!user) {
       recordFailure(req.ip);
       return reply.code(401).send({ error: 'Wrong username or password' });
     }
@@ -165,24 +179,28 @@ export default async function authRoutes(app) {
   app.patch('/api/me', { preHandler: authenticate }, async (req, reply) => {
     const { display_name, unit, current_password, new_password, height_cm } = req.body ?? {};
     if (unit !== undefined && !['kg', 'lb'].includes(unit)) return reply.code(400).send({ error: 'Unit must be kg or lb' });
-    if (height_cm !== undefined) {
-      const h = height_cm === null || height_cm === '' ? null : Number(height_cm);
-      if (h !== null && !(h >= 50 && h <= 272)) return reply.code(400).send({ error: 'Enter a height between 50 and 272 cm' });
-      db.prepare('UPDATE users SET height_cm = ? WHERE id = ?').run(h === null ? null : Math.round(h * 10) / 10, req.user.id);
-    }
-    if (new_password !== undefined) {
-      if (typeof new_password !== 'string' || new_password.length < 8) {
-        return reply.code(400).send({ error: 'New password must be at least 8 characters' });
-      }
+    // Check everything before changing anything.
+    const display = display_name === undefined ? null : cleanDisplayName(display_name) || null;
+    const newPassword = new_password === undefined ? undefined : parseNewPassword(new_password, 'New password');
+    const height = height_cm === undefined || height_cm === null || height_cm === '' ? null : Number(height_cm);
+    if (height !== null && !(height >= 50 && height <= 272)) return reply.code(400).send({ error: 'Enter a height between 50 and 272 cm' });
+    if (newPassword !== undefined) {
       const settingFirstPassword = req.user.password_hash === NO_PASSWORD;
-      if (!settingFirstPassword && !(await verifyPassword(String(current_password ?? ''), req.user.password_hash))) {
-        return reply.code(400).send({ error: 'Current password is wrong' });
+      if (!settingFirstPassword) {
+        if (tooManyFailures(req.ip)) return reply.code(429).send({ error: 'Too many attempts, try again in a few minutes' });
+        if (!(await verifyPassword(passwordForCheck(current_password), req.user.password_hash))) {
+          recordFailure(req.ip);
+          return reply.code(400).send({ error: 'Current password is wrong' });
+        }
       }
-      db.prepare('UPDATE users SET password_hash = ? WHERE id = ?').run(await hashPassword(new_password), req.user.id);
+      db.prepare('UPDATE users SET password_hash = ? WHERE id = ?').run(await hashPassword(newPassword), req.user.id);
       db.prepare('DELETE FROM sessions WHERE user_id = ? AND token_hash != ?').run(req.user.id, req.tokenHash);
     }
+    if (height_cm !== undefined) {
+      db.prepare('UPDATE users SET height_cm = ? WHERE id = ?').run(height === null ? null : Math.round(height * 10) / 10, req.user.id);
+    }
     db.prepare(`UPDATE users SET display_name = COALESCE(?, display_name), unit = COALESCE(?, unit) WHERE id = ?`)
-      .run(display_name?.trim() || null, unit ?? null, req.user.id);
+      .run(display, unit ?? null, req.user.id);
     return publicUser(db.prepare('SELECT * FROM users WHERE id = ?').get(req.user.id));
   });
 }

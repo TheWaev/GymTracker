@@ -1,4 +1,4 @@
-import { db, qrKey } from './db.js';
+import { db, qrKey, updateRow } from './db.js';
 import { authenticate } from './auth.js';
 import { sendErrorsAsBadRequest } from './errors.js';
 import { machineForPrecorCode, precorQrValue } from './catalogue.js';
@@ -107,10 +107,7 @@ export default async function machineRoutes(app) {
       }
       Object.assign(data, { qr_value: qrValue, qr_key: key });
     }
-    const cols = Object.keys(data);
-    if (cols.length) {
-      db.prepare(`UPDATE machines SET ${cols.map((c) => `${c} = ?`).join(', ')} WHERE id = ?`).run(...cols.map((c) => data[c]), id);
-    }
+    updateRow('machines', id, data);
     if (body.my_notes !== undefined) {
       const notes = String(body.my_notes ?? '').trim();
       if (notes) {

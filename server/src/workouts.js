@@ -1,4 +1,4 @@
-import { db, transaction } from './db.js';
+import { db, transaction, updateRow } from './db.js';
 import { authenticate } from './auth.js';
 import { sendErrorsAsBadRequest } from './errors.js';
 import { insights, markRecords } from './records.js';
@@ -230,8 +230,7 @@ export default async function workoutRoutes(app) {
     const s = ownedSet(Number(req.params.id), req.user.id);
     if (!s) return reply.code(404).send({ error: 'Set not found' });
     const data = parseSet(req.body ?? {}, { partial: true });
-    const cols = Object.keys(data);
-    if (cols.length) db.prepare(`UPDATE sets SET ${cols.map((c) => `${c} = ?`).join(', ')} WHERE id = ?`).run(...cols.map((c) => data[c]), s.id);
+    updateRow('sets', s.id, data);
     return db.prepare('SELECT * FROM sets WHERE id = ?').get(s.id);
   });
 
