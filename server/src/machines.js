@@ -6,6 +6,15 @@ import { precorCodeFromQr } from './precor.js';
 
 const FIELDS = ['name', 'brand', 'category', 'muscles', 'instructions', 'info_url', 'weight_stack', 'level_label'];
 
+// What to log about a scan that found nothing, so misses can be looked into: Precor links in full, anything else only
+// by its host, since a QR code that isn't on a gym machine could hold anything.
+function scanForLog(value, code) {
+  let host = null;
+  try { host = new URL(/^https?:\/\//i.test(value) ? value : `https://${value}`).hostname; } catch { /* not a URL */ }
+  return host === 'precor.com' || host?.endsWith('.precor.com') || host === 'precor.co' || host?.endsWith('.precor.co')
+    ? { qr: value.slice(0, 200), code } : { qr_host: host, code };
+}
+
 // The manufacturer page is shown as a link, so it must be a web address (not javascript: and the like).
 function checkUrl(value) {
   let url;
@@ -73,6 +82,7 @@ export default async function machineRoutes(app) {
       const id = await machineForPrecorCode(code, req.user.id);
       if (id) return { ...machineWithNotes(id, req.user), discovered: true };
     }
+    req.log.info(scanForLog(value, code), 'scan found no machine');
     return reply.code(404).send({
       error: code ? `Precor has no instructions for ${code.toUpperCase()}` : 'No machine is linked to this QR code yet',
       precor: Boolean(code),

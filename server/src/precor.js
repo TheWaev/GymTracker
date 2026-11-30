@@ -10,7 +10,8 @@
 import { trimSlashes } from './validation.js';
 
 const QR_HOSTS = new Set(['precor.com', 'www.precor.com', 'precor.co', 'www.precor.co']);
-const CODE_RE = /^[a-z]{3}\d{3,4}$/;
+// Three letters and two to four digits: most lines use three or four (VSL602, RMS0302), plate-loaded ones two (VPL03).
+const CODE_RE = /^[a-z]{3}\d{2,4}$/;
 const MEDIA_RE = /^https:\/\/precor(?:-\d+)?\.wistia\.com\/medias\/([a-z0-9]{10})$/;
 const TIMEOUT_MS = 5000;
 const MAX_BYTES = 64 * 1024;
@@ -49,6 +50,7 @@ function cleanTitle(title) {
     .replace(/\s+/g, ' ')
     .trim()
     .replace(/ video$/i, '') // after collapsing spaces: /\s+video$/ is quadratic on long runs of whitespace
+    .replace(/^[a-z]{2,4} ?\d{3,5} /i, '') // some titles lead with a model number: "DPL0541 Incline Press", "DPL 0616 Calf Raise"
     .slice(0, 80);
 }
 

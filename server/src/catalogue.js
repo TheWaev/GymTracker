@@ -29,7 +29,7 @@ const guideFor = (code, name) => guides[code] ?? guidesByName.get(name.toLowerCa
 
 const CATEGORY_WORDS = [
   ['Legs', /leg|calf|glute|thigh|squat|hip/i],
-  ['Chest', /chest|pec|fly/i],
+  ['Chest', /chest|pec|fly|incline|decline|bench/i],
   ['Back', /row|pulldown|pull-down|lat\b|back/i],
   ['Shoulders', /shoulder|lateral|delt/i],
   ['Arms', /bicep|tricep|curl|dip/i],
@@ -39,7 +39,7 @@ const CATEGORY_WORDS = [
 export const precorQrValue = (code) => `https://www.precor.com/${code}`;
 const precorVideo = (mediaId) => `https://precor-3.wistia.com/medias/${mediaId}`;
 
-function machineFields({ code, name }) {
+function machineFields({ code, name, media_id }) {
   const guide = guideFor(code, name);
   return {
     name,
@@ -48,7 +48,8 @@ function machineFields({ code, name }) {
     category: guide?.category ?? CATEGORY_WORDS.find(([, re]) => re.test(name))?.[0] ?? 'Other',
     muscles: guide?.muscles ?? null,
     instructions: guide?.instructions.join('\n') ?? null,
-    info_url: precorQrValue(code),
+    // The video itself: Precor's own short links only work for some lines in lower case (precor.com/vpl03 is a 404).
+    info_url: media_id ? precorVideo(media_id) : precorQrValue(code),
   };
 }
 
