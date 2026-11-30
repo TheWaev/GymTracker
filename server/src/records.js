@@ -65,14 +65,24 @@ export function insights(userId, unit) {
   const weeks = Array.from({ length: 12 }, (_, i) => {
     const start = new Date(thisWeek);
     start.setDate(start.getDate() - 7 * (11 - i));
-    return { start: dayKey(start), workouts: 0, sets: 0, volume: 0, cardio_min: 0 };
+    return { start: dayKey(start), workouts: 0, sets: 0, volume: 0, cardio_min: 0, prs: 0 };
   });
   const weekIndex = new Map(weeks.map((w, i) => [w.start, i]));
 
   const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
   const lastMonthStart = new Date(now.getFullYear(), now.getMonth() - 1, 1);
-  const month = { workouts: 0, sets: 0, volume: 0, cardio_min: 0 };
-  const lastMonth = { workouts: 0, sets: 0, volume: 0, cardio_min: 0 };
+  // Last month up to the same point, so "this month so far" is compared fairly: on the 3rd, against the 1st-3rd of last
+  // month rather than all of it. Capped at the end of last month (e.g. on 31 March, all of February).
+  const sameDayLastMonth = new Date(Math.min(lastMonthStart.getTime() + (now - monthStart), monthStart.getTime()));
+  const empty = () => ({ workouts: 0, sets: 0, volume: 0, cardio_min: 0, prs: 0 });
+  const month = empty();
+  const lastMonth = empty();
+  const lastMonthToDate = empty();
+  const periodsFor = (date) => [
+    ...(date >= monthStart ? [month] : []),
+    ...(date >= lastMonthStart && date < monthStart ? [lastMonth] : []),
+    ...(date >= lastMonthStart && date < sameDayLastMonth ? [lastMonthToDate] : []),
+  ];
   const since30 = new Date(now.getTime() - 30 * 864e5);
   const categories = new Map();
   const workoutWeeks = new Set();
@@ -86,6 +96,10 @@ export function insights(userId, unit) {
     for (const [key, set] of current) {
       const prev = bests.get(key);
       if (prev && isBetter(set, prev)) {
+        const date = new Date(set.started_at);
+        for (const p of periodsFor(date)) p.prs++;
+        const wk = weekIndex.get(dayKey(weekStart(date)));
+        if (wk !== undefined) weeks[wk].prs++;
         records.push({ name: set.name, machine_id: set.machine_id, workout_id: set.workout_id, date: set.started_at,
           weight: set.weight, unit: set.unit, reps: set.reps, previous: { weight: prev.weight, unit: prev.unit, reps: prev.reps } });
       }
@@ -99,21 +113,25 @@ export function insights(userId, unit) {
   for (const r of rows) {
     const started = new Date(r.started_at);
     const wk = weekIndex.get(dayKey(weekStart(started)));
-    const bucket = started >= monthStart ? month : started >= lastMonthStart ? lastMonth : null;
+    const periods = periodsFor(started);
     if (!workoutsSeen.has(r.workout_id)) {
       closeWorkout();
       workoutsSeen.add(r.workout_id);
       total++;
       workoutWeeks.add(dayKey(weekStart(started)));
       if (wk !== undefined) weeks[wk].workouts++;
-      if (bucket) bucket.workouts++;
+      for (const p of periods) p.workouts++;
     }
     if (!r.set_id) continue;
     const working = r.kind !== 'warmup';
-    const volume = fromKg(toKg(r), unit) * r.reps;
+    // Warm-ups aren't training volume, and aren't counted as sets either.
+    const volume = working ? fromKg(toKg(r), unit) * r.reps : 0;
     const cardio = (r.duration_s ?? 0) / 60;
-    if (wk !== undefined) { weeks[wk].sets += working ? 1 : 0; weeks[wk].volume += volume; weeks[wk].cardio_min += cardio; }
-    if (bucket) { bucket.sets += working ? 1 : 0; bucket.volume += volume; bucket.cardio_min += cardio; }
+    for (const p of wk !== undefined ? [weeks[wk], ...periods] : periods) {
+      p.sets += working ? 1 : 0;
+      p.volume += volume;
+      p.cardio_min += cardio;
+    }
     if (working && started >= since30) {
       const cat = r.category || 'Other';
       categories.set(cat, (categories.get(cat) ?? 0) + 1);
@@ -138,6 +156,7 @@ export function insights(userId, unit) {
     streak_weeks: streak,
     month: round(month),
     last_month: round(lastMonth),
+    last_month_to_date: round(lastMonthToDate),
     weeks: weeks.map(round),
     categories: [...categories.entries()].map(([category, sets]) => ({ category, sets })).sort((a, b) => b.sets - a.sets),
     // Latest PB per exercise, newest first.

@@ -20,8 +20,9 @@ export function bestSet(sets: WorkoutSet[], unit: Unit) {
   return best;
 }
 
+// Weight × reps over the working sets; warm-ups don't count.
 export function volume(sets: WorkoutSet[], unit: Unit) {
-  return sets.reduce((sum, s) => sum + toUnit(s.weight, s.unit, unit) * s.reps, 0);
+  return sets.reduce((sum, s) => (s.kind === 'warmup' ? sum : sum + toUnit(s.weight, s.unit, unit) * s.reps), 0);
 }
 
 const dateFmt = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });

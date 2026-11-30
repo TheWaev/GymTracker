@@ -112,8 +112,9 @@ export interface WorkoutSummary extends Omit<Workout, 'exercises'> {
   set_count: number;
   exercise_names: string | null;
 }
-export interface WeekStats { start: string; workouts: number; sets: number; volume: number; cardio_min: number }
-export interface PeriodStats { workouts: number; sets: number; volume: number; cardio_min: number }
+export interface WeekStats { start: string; workouts: number; sets: number; volume: number; cardio_min: number; prs: number }
+/** prs: personal bests set in the period. */
+export interface PeriodStats { workouts: number; sets: number; volume: number; cardio_min: number; prs: number }
 export interface BodyEntry { id: number; measured_at: string; weight: number; unit: Unit; notes: string | null }
 export interface PersonalRecord {
   name: string;
@@ -131,6 +132,8 @@ export interface Insights {
   streak_weeks: number;
   month: PeriodStats;
   last_month: PeriodStats;
+  /** Last month up to the same day and time as now, for fair comparisons with this month so far. */
+  last_month_to_date: PeriodStats;
   weeks: WeekStats[];
   categories: { category: string; sets: number }[];
   records: PersonalRecord[];
