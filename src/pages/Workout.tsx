@@ -17,8 +17,11 @@ function draftFrom(s: WorkoutSet | undefined, defaultReps: number): SetDraft {
     : { weight: 0, reps: defaultReps, kind: 'working', rpe: null, notes: '' };
 }
 
-function ExerciseCard({ exercise, workoutId, open, onOpen, onChange }: {
-  exercise: Exercise; workoutId: number; open: boolean; onOpen: () => void; onChange: () => Promise<void>;
+// One exercise in the workout. During a live workout only the open one is expanded: the others fold to one line so
+// the page stays short, and the open one puts its logger above its sets so "Log set" doesn't move down as sets pile
+// up. A finished workout shows every exercise's sets for reading back.
+function ExerciseCard({ exercise, workoutId, open, live, onOpen, onChange }: {
+  exercise: Exercise; workoutId: number; open: boolean; live: boolean; onOpen: () => void; onChange: () => Promise<void>;
 }) {
   const user = useUser();
   const [previous, setPrevious] = useState<WorkoutSet[] | null>(null);
@@ -57,6 +60,12 @@ function ExerciseCard({ exercise, workoutId, open, onOpen, onChange }: {
     await onChange();
   }
   const cardio = exercise.kind === 'cardio';
+  const folded = live && !open;
+  const working = exercise.sets.filter((s) => s.kind !== 'warmup');
+  const top = working.reduce<WorkoutSet | null>((b, s) => (!b || s.weight > b.weight || (s.weight === b.weight && s.reps > b.reps) ? s : b), null);
+  const summary = exercise.sets.length === 0 ? (cardio ? 'No sessions yet' : 'No sets yet')
+    : cardio ? `${exercise.sets.length} ${exercise.sets.length === 1 ? 'session' : 'sessions'}`
+    : `${exercise.sets.length} ${exercise.sets.length === 1 ? 'set' : 'sets'}${top ? ` · top ${formatWeight(top.weight, top.unit)} × ${top.reps}` : ''}`;
 
   async function deleteExercise() {
     if (exercise.sets.length && !confirm(`Remove ${exercise.name} and its ${exercise.sets.length} sets?`)) return;
@@ -65,16 +74,16 @@ function ExerciseCard({ exercise, workoutId, open, onOpen, onChange }: {
   }
 
   return (
-    <section id={`exercise-${exercise.id}`} className="card exercise-card" style={open ? { borderColor: 'var(--line-strong)' } : undefined}>
+    <section id={`exercise-${exercise.id}`} className={`card exercise-card${folded ? ' folded' : ''}`} style={open ? { borderColor: 'var(--line-strong)' } : undefined}>
       <div className="spread">
         {exercise.machine_id ? (
           <Link to={`/machines/${exercise.machine_id}`} aria-label={`${exercise.name}: how to use it`}>
             <MachineIcon machine={exercise} size="sm" />
           </Link>
         ) : <MachineIcon machine={exercise} size="sm" />}
-        <button className="grow" onClick={onOpen} style={{ all: 'unset', cursor: 'pointer', flex: 1, minWidth: 0 }}>
+        <button className="grow" onClick={onOpen} aria-expanded={live ? open : undefined} style={{ all: 'unset', cursor: 'pointer', flex: 1, minWidth: 0 }}>
           <h3>{exercise.name}</h3>
-          {previous && previous.length > 0 && (
+          {folded ? <div className="label" style={{ marginTop: 2 }}>{summary}</div> : previous && previous.length > 0 && (
             <div className="label" style={{ marginTop: 2 }}>
               Last time: {cardio
                 ? previous.map((s) => cardioSummary(s, user.unit)).join(', ')
@@ -85,7 +94,22 @@ function ExerciseCard({ exercise, workoutId, open, onOpen, onChange }: {
         <button className="icon-btn" onClick={deleteExercise} aria-label={`Remove ${exercise.name}`}><TrashIcon /></button>
       </div>
 
-      {cardio && exercise.sets.length > 0 && (
+      {open && cardio && (editing ? (
+        <CardioLogger key={`edit-${editing.id}`} unit={user.unit} levelLabel={exercise.level_label} editing={editing}
+          initial={{ ...cardioDraftFrom(editing, user.unit), calories: editing.calories, heart_rate: editing.heart_rate, notes: editing.notes ?? '' }}
+          onSubmit={saveCardio} onDelete={deleteSet} onCancel={() => setEditing(null)} />
+      ) : previous !== null && (
+        <CardioLogger key={`new-${exercise.id}`} unit={user.unit} levelLabel={exercise.level_label}
+          initial={cardioDraftFrom(prefill, user.unit)} onSubmit={addCardio} />
+      ))}
+      {open && !cardio && (editing ? (
+        <SetLogger key={`edit-${editing.id}`} unit={user.unit} editing={editing}
+          initial={{ weight: editing.weight, reps: editing.reps, kind: editing.kind, rpe: editing.rpe, notes: editing.notes ?? '' }}
+          onSubmit={saveSet} onDelete={deleteSet} onCancel={() => setEditing(null)} />
+      ) : previous !== null && (
+        <SetLogger key={`new-${exercise.id}`} unit={user.unit} initial={draftFrom(prefill, user.default_reps)} onSubmit={addSet} />
+      ))}
+      {!folded && cardio && exercise.sets.length > 0 && (
         <table className="set-table">
           <thead>
             <tr><th className="label">Time</th><th className="label">{distanceUnit(user.unit)}</th><th className="label">{exercise.level_label ?? 'Level'}</th><th className="label">kcal</th></tr>
@@ -104,7 +128,7 @@ function ExerciseCard({ exercise, workoutId, open, onOpen, onChange }: {
         </table>
       )}
 
-      {!cardio && exercise.sets.length > 0 && (
+      {!folded && !cardio && exercise.sets.length > 0 && (
         <table className="set-table">
           <thead>
             <tr><th className="label">Set</th><th className="label">Weight</th><th className="label">Reps</th><th className="label">Type</th></tr>
@@ -123,29 +147,15 @@ function ExerciseCard({ exercise, workoutId, open, onOpen, onChange }: {
         </table>
       )}
 
-      {open && cardio && (editing ? (
-        <CardioLogger key={`edit-${editing.id}`} unit={user.unit} levelLabel={exercise.level_label} editing={editing}
-          initial={{ ...cardioDraftFrom(editing, user.unit), calories: editing.calories, heart_rate: editing.heart_rate, notes: editing.notes ?? '' }}
-          onSubmit={saveCardio} onDelete={deleteSet} onCancel={() => setEditing(null)} />
-      ) : previous !== null && (
-        <CardioLogger key={`new-${exercise.id}`} unit={user.unit} levelLabel={exercise.level_label}
-          initial={cardioDraftFrom(prefill, user.unit)} onSubmit={addCardio} />
-      ))}
-      {open && !cardio && (editing ? (
-        <SetLogger key={`edit-${editing.id}`} unit={user.unit} editing={editing}
-          initial={{ weight: editing.weight, reps: editing.reps, kind: editing.kind, rpe: editing.rpe, notes: editing.notes ?? '' }}
-          onSubmit={saveSet} onDelete={deleteSet} onCancel={() => setEditing(null)} />
-      ) : previous !== null && (
-        <SetLogger key={`new-${exercise.id}`} unit={user.unit} initial={draftFrom(prefill, user.default_reps)} onSubmit={addSet} />
-      ))}
-      {!open && (
+      {!open && !live && (
         <button className="btn small" style={{ justifySelf: 'start' }} onClick={onOpen}><PlusIcon />{cardio ? 'Add session' : 'Add set'}</button>
       )}
     </section>
   );
 }
 
-function AddExerciseSheet({ workoutId, onAdded }: { workoutId: number; onAdded: (exerciseId: number) => void }) {
+// During a live workout its two buttons sit in a bar pinned above the tab bar, so they're always in reach.
+function AddExerciseSheet({ workoutId, docked, onAdded }: { workoutId: number; docked: boolean; onAdded: (exerciseId: number) => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const navigate = useNavigate();
   const [machines, setMachines] = useState<Machine[]>([]);
@@ -176,7 +186,7 @@ function AddExerciseSheet({ workoutId, onAdded }: { workoutId: number; onAdded: 
 
   return (
     <>
-      <div className="row">
+      <div className={docked ? 'row workout-dock' : 'row'}>
         <button className="btn primary grow" onClick={() => navigate(`/scan?workout=${workoutId}`)}><ScanIcon />Scan machine</button>
         <button className="btn grow" onClick={open}><PlusIcon />Add exercise</button>
       </div>
@@ -348,11 +358,11 @@ export function WorkoutPage() {
   }, [id, show]);
   useEffect(() => { load(); }, [load]);
 
+  // Bring the open exercise to the top: when the page loads, an exercise is added, or another one is opened.
   useEffect(() => {
     if (!workout || !openId) return;
     document.getElementById(`exercise-${openId}`)?.scrollIntoView({ block: 'start', behavior: 'smooth' });
-    // Only scroll when the page first loads or an exercise is added.
-  }, [workout?.exercises.length]);
+  }, [workout?.exercises.length, openId]);
 
   async function update(body: Record<string, unknown>) {
     show(await api<Workout>(`/api/workouts/${id}`, { method: 'PATCH', body }));
@@ -380,7 +390,7 @@ export function WorkoutPage() {
   return (
     <>
       <Header title={workout.name} back actions={<DetailsSheet workout={workout} onSave={update} />} />
-      <main className="page">
+      <main className={live ? 'page with-dock' : 'page'}>
         <div className="stack" style={{ gap: 6 }}>
           {live ? <span className="badge live" style={{ justifySelf: 'start' }}><span className="lamp" />In progress</span>
             : <span className="label">{formatDate(workout.started_at)} · {formatTime(workout.started_at)}</span>}
@@ -395,11 +405,11 @@ export function WorkoutPage() {
         )}
 
         {workout.exercises.map((e) => (
-          <ExerciseCard key={e.id} exercise={e} workoutId={workout.id} open={open === e.id}
+          <ExerciseCard key={e.id} exercise={e} workoutId={workout.id} open={open === e.id} live={live}
             onOpen={() => setOpenId(e.id)} onChange={load} />
         ))}
 
-        <AddExerciseSheet workoutId={workout.id} onAdded={async (exId) => { setOpenId(exId); await load(); }} />
+        <AddExerciseSheet workoutId={workout.id} docked={live} onAdded={async (exId) => { setOpenId(exId); await load(); }} />
         {live ? (
           <>
             <button className="btn large block" onClick={finish} disabled={allSets.length === 0}>
