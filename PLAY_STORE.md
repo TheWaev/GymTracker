@@ -39,7 +39,8 @@ Then set these in `docker-compose.yml` (or a `.env` file beside it) and run `doc
 | --- | --- | --- |
 | `REGISTRATION` | `invite` (or `closed`) | **Important.** `open` lets anyone on the internet sign up |
 | `INVITE_CODE` | a code you give your testers | Needed with `invite` |
-| `TRUST_PROXY` | the proxy's IP as the container sees it (e.g. `172.17.0.1`, or the proxy host's LAN IP) | Only the proxy may set the client IP, so the wrong-password limit can't be dodged |
+| `TRUST_PROXY` | `172.17.0.1,cloudflare`: the proxy as the container sees it, then Cloudflare's edge | Only those hops may set the client IP, so the wrong-password limit can't be dodged with a fake `X-Forwarded-For`. The default, `false`, believes nobody |
+| `ADMIN_USERS` | your username | Admins may edit or delete any machine, including the built-in ones; everyone else only the machines they added |
 | `OPERATOR_NAME` | who runs it, e.g. `Patch In Labs` | Shown on the privacy and deletion pages |
 | `PRIVACY_CONTACT_EMAIL` | an address you read | Shown on the privacy and deletion pages; Play wants a contact |
 | `PUBLIC_URL` | `https://repfoundry.patchin.co.uk` | Needed later for Google / Apple sign-in |

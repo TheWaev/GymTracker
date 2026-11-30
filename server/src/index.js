@@ -19,12 +19,21 @@ const TLS_KEY = process.env.TLS_KEY || '/data/tls/key.pem';
 
 // Origins used by the Tauri shells on desktop, Android and iOS.
 const APP_ORIGINS = ['tauri://localhost', 'http://tauri.localhost', 'https://tauri.localhost', 'http://localhost:1420'];
-// Whose X-Forwarded-For to believe for the client IP (used to slow down password guessing).
-// Set it to the reverse proxy's address (e.g. "192.168.1.250" or "172.17.0.1") once the server is public,
-// so nothing else on the network can claim a fake IP. "true" trusts any proxy, "false" none.
+// Cloudflare's edge addresses (https://www.cloudflare.com/ips/), which "cloudflare" in TRUST_PROXY stands for.
+const CLOUDFLARE_IPS = [
+  '173.245.48.0/20', '103.21.244.0/22', '103.22.200.0/22', '103.31.4.0/22', '141.101.64.0/18', '108.162.192.0/18',
+  '190.93.240.0/20', '188.114.96.0/20', '197.234.240.0/22', '198.41.128.0/17', '162.158.0.0/15', '104.16.0.0/13',
+  '104.24.0.0/14', '172.64.0.0/13', '131.0.72.0/22',
+  '2400:cb00::/32', '2606:4700::/32', '2803:f800::/32', '2405:b500::/32', '2405:8100::/32', '2a06:98c0::/29', '2c0f:f248::/32',
+];
+// Whose X-Forwarded-For to believe for the client IP (used to slow down password guessing): a list of the proxies
+// in front of the server, e.g. "172.17.0.1,cloudflare" for a reverse proxy (as this container sees it) behind Cloudflare.
+// Only those hops are believed, so nobody can dodge the limit by sending a fake X-Forwarded-For.
+// "false" (the default) believes nobody; "true" believes anybody, so only use it where nobody else can reach the server.
 const TRUST_PROXY = (() => {
-  const v = (process.env.TRUST_PROXY || 'true').trim();
-  return v === 'true' ? true : v === 'false' ? false : v.split(',').map((s) => s.trim());
+  const v = (process.env.TRUST_PROXY || 'false').trim();
+  if (v === 'true' || v === 'false') return v === 'true';
+  return v.split(',').map((s) => s.trim()).filter(Boolean).flatMap((s) => (s === 'cloudflare' ? CLOUDFLARE_IPS : [s]));
 })();
 const EXTRA_ORIGINS = (process.env.CORS_ORIGINS || '').split(',').map((s) => s.trim()).filter(Boolean);
 
@@ -35,6 +44,12 @@ async function build(opts = {}) {
     origin: [...APP_ORIGINS, ...EXTRA_ORIGINS],
     methods: ['GET', 'POST', 'PATCH', 'DELETE'],
     allowedHeaders: ['Content-Type', 'Authorization'],
+  });
+
+  // Browsers must not guess content types, and no other site may show the app in a frame.
+  app.addHook('onSend', async (req, reply) => {
+    reply.header('X-Content-Type-Options', 'nosniff');
+    reply.header('X-Frame-Options', 'DENY');
   });
 
   app.get('/api/health', async () => ({ ok: true }));

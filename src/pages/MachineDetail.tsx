@@ -69,9 +69,9 @@ export function MachineDetail() {
 
   return (
     <>
-      <Header title={machine.name} back actions={
+      <Header title={machine.name} back actions={machine.can_edit && (
         <Link to={`/machines/${machine.id}/edit`} className="icon-btn" aria-label="Edit machine" style={{ marginRight: -12 }}><EditIcon /></Link>
-      } />
+      )} />
       <main className="page">
         <div className="row" style={{ alignItems: 'flex-start', gap: 16 }}>
           <MachineIcon machine={machine} size="lg" />

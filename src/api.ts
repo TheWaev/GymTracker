@@ -26,6 +26,8 @@ export interface Machine {
   /** What "level" means on a cardio machine, e.g. "Incline (%)". */
   level_label: string | null;
   my_notes?: string;
+  /** Whether this user may change or delete it: they added it, or they are an admin. */
+  can_edit?: boolean;
   last_used?: string | null;
   discovered?: boolean;
 }

@@ -17,8 +17,10 @@ services:
       # off: don't look up Precor codes that aren't in the built-in catalogue
       PRECOR_LOOKUP: ${PRECOR_LOOKUP:-on}
       TZ: Europe/London
-      # Behind a reverse proxy: the proxy's address, so only it can set the client IP (see PLAY_STORE.md)
-      TRUST_PROXY: ${TRUST_PROXY:-true}
+      # Behind a reverse proxy: the proxies to believe for the client IP, e.g. 172.17.0.1,cloudflare (see PLAY_STORE.md)
+      TRUST_PROXY: ${TRUST_PROXY:-false}
+      # Usernames that may edit or delete any machine, including the built-in ones
+      ADMIN_USERS: ${ADMIN_USERS:-}
       # Shown on the privacy policy and account deletion pages
       OPERATOR_NAME: ${OPERATOR_NAME:-}
       PRIVACY_CONTACT_EMAIL: ${PRIVACY_CONTACT_EMAIL:-}

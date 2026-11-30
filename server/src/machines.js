@@ -33,11 +33,16 @@ function clean(body) {
   return out;
 }
 
-function machineWithNotes(id, userId) {
+// Machines are shared, so only whoever added one, or an admin (ADMIN_USERS, a comma-separated list of usernames), may
+// change or delete it. Admins also look after the built-in catalogue. Everyone keeps their own notes on any machine.
+const ADMIN_USERS = new Set((process.env.ADMIN_USERS || '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean));
+const canEdit = (m, user) => m.created_by === user.id || ADMIN_USERS.has(user.username.toLowerCase());
+
+function machineWithNotes(id, user) {
   const m = db.prepare('SELECT * FROM machines WHERE id = ?').get(id);
   if (!m) return null;
-  const note = db.prepare('SELECT notes FROM machine_notes WHERE user_id = ? AND machine_id = ?').get(userId, id);
-  return { ...m, my_notes: note?.notes ?? '' };
+  const note = db.prepare('SELECT notes FROM machine_notes WHERE user_id = ? AND machine_id = ?').get(user.id, id);
+  return { ...m, my_notes: note?.notes ?? '', can_edit: canEdit(m, user) };
 }
 
 export default async function machineRoutes(app) {
@@ -50,7 +55,7 @@ export default async function machineRoutes(app) {
         SELECT MAX(w.started_at) FROM exercises e JOIN workouts w ON w.id = e.workout_id
         WHERE e.machine_id = m.id AND w.user_id = ?
       ) AS last_used
-      FROM machines m ORDER BY m.category, m.name`).all(req.user.id);
+      FROM machines m ORDER BY m.category, m.name`).all(req.user.id).map((m) => ({ ...m, can_edit: canEdit(m, req.user) }));
   });
 
   // A scanned or typed QR code: return the matching machine, adding it from Precor's catalogue if needed.
@@ -61,10 +66,10 @@ export default async function machineRoutes(app) {
     const code = precorCodeFromQr(value);
     const keys = [qrKey(value), ...(code ? [qrKey(precorQrValue(code))] : [])];
     const existing = keys.map((k) => db.prepare('SELECT id FROM machines WHERE qr_key = ?').get(k)).find(Boolean);
-    if (existing) return machineWithNotes(existing.id, req.user.id);
+    if (existing) return machineWithNotes(existing.id, req.user);
     if (code) {
       const id = await machineForPrecorCode(code, req.user.id);
-      if (id) return { ...machineWithNotes(id, req.user.id), discovered: true };
+      if (id) return { ...machineWithNotes(id, req.user), discovered: true };
     }
     return reply.code(404).send({
       error: code ? `Precor has no instructions for ${code.toUpperCase()}` : 'No machine is linked to this QR code yet',
@@ -73,7 +78,7 @@ export default async function machineRoutes(app) {
   });
 
   app.get('/api/machines/:id', async (req, reply) => {
-    const m = machineWithNotes(Number(req.params.id), req.user.id);
+    const m = machineWithNotes(Number(req.params.id), req.user);
     return m ?? reply.code(404).send({ error: 'Machine not found' });
   });
 
@@ -90,14 +95,18 @@ export default async function machineRoutes(app) {
       INSERT INTO machines (name, brand, category, muscles, instructions, info_url, weight_stack, level_label, kind, equipment, qr_value, qr_key, created_by)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
       .run(...FIELDS.map((f) => data[f] ?? null), data.kind ?? 'strength', data.kind === 'cardio' ? null : data.equipment ?? null, qrValue, key, req.user.id);
-    return machineWithNotes(lastInsertRowid, req.user.id);
+    return machineWithNotes(lastInsertRowid, req.user);
   });
 
   app.patch('/api/machines/:id', async (req, reply) => {
     const id = Number(req.params.id);
-    if (!db.prepare('SELECT 1 FROM machines WHERE id = ?').get(id)) return reply.code(404).send({ error: 'Machine not found' });
+    const machine = db.prepare('SELECT * FROM machines WHERE id = ?').get(id);
+    if (!machine) return reply.code(404).send({ error: 'Machine not found' });
     const body = req.body ?? {};
     const data = clean(body);
+    if ((Object.keys(data).length || body.qr_value !== undefined) && !canEdit(machine, req.user)) {
+      return reply.code(403).send({ error: 'Only whoever added this machine can change it' });
+    }
     if ('name' in data && !data.name) return reply.code(400).send({ error: 'Name is required' });
     if (body.qr_value !== undefined) {
       const qrValue = String(body.qr_value ?? '').trim() || null;
@@ -117,11 +126,14 @@ export default async function machineRoutes(app) {
         db.prepare('DELETE FROM machine_notes WHERE user_id = ? AND machine_id = ?').run(req.user.id, id);
       }
     }
-    return machineWithNotes(id, req.user.id);
+    return machineWithNotes(id, req.user);
   });
 
-  app.delete('/api/machines/:id', async (req) => {
-    db.prepare('DELETE FROM machines WHERE id = ?').run(Number(req.params.id));
+  app.delete('/api/machines/:id', async (req, reply) => {
+    const machine = db.prepare('SELECT * FROM machines WHERE id = ?').get(Number(req.params.id));
+    if (!machine) return { ok: true };
+    if (!canEdit(machine, req.user)) return reply.code(403).send({ error: 'Only whoever added this machine can delete it' });
+    db.prepare('DELETE FROM machines WHERE id = ?').run(machine.id);
     return { ok: true };
   });
 
