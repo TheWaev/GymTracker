@@ -19,3 +19,11 @@
 # If you keep the line number information, uncomment this to
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
+
+# The workout notification's bridge (window.RepFoundryNative): the web app calls these methods by name, and WebView
+# only exposes methods that still carry @JavascriptInterface at runtime. Without this, release builds can rename or
+# drop them and the notification never appears.
+-keepattributes *Annotation*
+-keepclassmembers class uk.co.patchinlabs.repfoundry.WorkoutBridge {
+    @android.webkit.JavascriptInterface <methods>;
+}
