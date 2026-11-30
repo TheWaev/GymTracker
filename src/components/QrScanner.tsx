@@ -1,5 +1,7 @@
 import jsQR from 'jsqr';
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { CloseIcon } from './Icons';
 
 // Chrome on Android has a native detector; other browsers fall back to jsQR.
 interface BarcodeDetectorLike { detect(src: CanvasImageSource): Promise<{ rawValue: string }[]> }
@@ -108,5 +110,33 @@ export function LiveScanner({ onResult, onError }: { onResult: (value: string) =
       <div className="reticle" />
       <div className="scanner-hint">{ready ? 'Point at the QR sticker on the machine' : 'Starting camera…'}</div>
     </div>
+  );
+}
+
+// The app's scanner: the native camera runs behind a see-through page, and this draws the viewfinder over it, a square
+// for the QR code with the rest of the picture dimmed. The page underneath is hidden while it shows.
+export function Viewfinder({ onClose, onManual }: { onClose: () => void; onManual: () => void }) {
+  useEffect(() => {
+    const root = document.documentElement;
+    root.classList.add('scanning');
+    return () => root.classList.remove('scanning');
+  }, []);
+
+  return createPortal(
+    <div className="viewfinder" role="dialog" aria-modal="true" aria-label="Scan a machine">
+      <div className="viewfinder-bar">
+        <button type="button" className="viewfinder-close" onClick={onClose} aria-label="Close the scanner"><CloseIcon /></button>
+        <span>Scan a machine</span>
+      </div>
+      <div className="viewfinder-frame" aria-hidden="true">
+        <i className="tl" /><i className="tr" /><i className="bl" /><i className="br" />
+        <span className="viewfinder-line" />
+      </div>
+      <div className="viewfinder-foot">
+        <p>Fit the QR code on the machine inside the box</p>
+        <button type="button" className="btn large block viewfinder-manual" onClick={onManual}>Enter the code instead</button>
+      </div>
+    </div>,
+    document.body,
   );
 }
