@@ -43,7 +43,9 @@ async function build(opts = {}) {
 
   await app.register(cors, {
     origin: [...APP_ORIGINS, ...EXTRA_ORIGINS],
-    methods: ['GET', 'POST', 'PATCH', 'DELETE'],
+    // PUT: the profile picture and "about you" answers. Without it the apps' preflight fails and they report
+    // "Can't reach the server".
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
     allowedHeaders: ['Content-Type', 'Authorization'],
   });
 
