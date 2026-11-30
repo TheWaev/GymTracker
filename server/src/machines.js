@@ -1,7 +1,7 @@
 import { db, qrKey, updateRow } from './db.js';
 import { authenticate } from './auth.js';
 import { sendErrorsAsBadRequest } from './errors.js';
-import { machineForPrecorCode, precorQrValue } from './catalogue.js';
+import { machineForPrecorCode, multiStationFor, precorQrValue } from './catalogue.js';
 import { precorCodeFromQr } from './precor.js';
 
 const FIELDS = ['name', 'brand', 'category', 'muscles', 'instructions', 'info_url', 'weight_stack', 'level_label'];
@@ -63,6 +63,9 @@ export default async function machineRoutes(app) {
     const value = String(req.body?.qr ?? '').trim().slice(0, 500);
     if (!value) return reply.code(400).send({ error: 'Missing QR code' });
     const code = precorCodeFromQr(value);
+    // A multi-station has the same code on every station, so send back its machines to pick from.
+    const multiStation = code && multiStationFor(code);
+    if (multiStation) return { multi_station: multiStation };
     const keys = [qrKey(value), ...(code ? [qrKey(precorQrValue(code))] : [])];
     const existing = keys.map((k) => db.prepare('SELECT id FROM machines WHERE qr_key = ?').get(k)).find(Boolean);
     if (existing) return machineWithNotes(existing.id, req.user);

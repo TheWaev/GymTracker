@@ -14,6 +14,10 @@ const gymCodes = load('./gym-machines.json');
 const cardioMachines = load('./cardio-machines.json');
 // Free-weight exercises (barbell, dumbbell, kettlebell, bodyweight).
 const freeWeights = load('./free-weights.json');
+// Precor multi-stations: one QR code on every station, and a machine for each exercise, with Precor's video.
+// Keyed by the letters of the code: Precor sends every "rms…" code to the same Resolute Multi-Station videos.
+const multiStations = load('./multi-stations.json');
+const multiStationsByKey = new Map(multiStations.map((g) => [g.key, g]));
 
 // Other Precor lines reuse exercise names (RSL204 and VSL204 are both "Biceps Curl"), so guides also match by name.
 const guidesByName = new Map();
@@ -33,6 +37,7 @@ const CATEGORY_WORDS = [
 ];
 
 export const precorQrValue = (code) => `https://www.precor.com/${code}`;
+const precorVideo = (mediaId) => `https://precor-3.wistia.com/medias/${mediaId}`;
 
 function machineFields({ code, name }) {
   const guide = guideFor(code, name);
@@ -84,7 +89,35 @@ export function seedGymMachines() {
         VALUES (?, 'strength', ?, ?, ?, ?)`).run(f.name, f.equipment, f.category, f.muscles, f.instructions.join('\n'));
       markSeeded.run(code);
     }
+    for (const group of multiStations) {
+      group.stations.forEach((station, s) => station.exercises.forEach((ex, e) => {
+        const code = `multi:${group.key}:${ex.media_id}`;
+        if (seeded.has(code)) return;
+        const { lastInsertRowid } = db.prepare(`
+          INSERT INTO machines (name, brand, category, muscles, info_url) VALUES (?, 'Precor', ?, ?, ?)`)
+          .run(ex.name, ex.category, ex.muscles, precorVideo(ex.media_id));
+        db.prepare('INSERT INTO station_machines (group_key, station, position, machine_id) VALUES (?, ?, ?, ?)')
+          .run(group.key, station.name, s * 100 + e, lastInsertRowid);
+        markSeeded.run(code);
+      }));
+    }
   });
+}
+
+// The multi-station a Precor code belongs to, with its stations and their machines to pick from, or null.
+export function multiStationFor(code) {
+  const group = multiStationsByKey.get(code.slice(0, 3));
+  if (!group) return null;
+  const rows = db.prepare(`
+    SELECT s.station, m.id, m.name, m.muscles, m.category, m.kind, m.equipment
+    FROM station_machines s JOIN machines m ON m.id = s.machine_id
+    WHERE s.group_key = ? ORDER BY s.position`).all(group.key);
+  const stations = [];
+  for (const { station, ...machine } of rows) {
+    if (stations.at(-1)?.name !== station) stations.push({ name: station, machines: [] });
+    stations.at(-1).machines.push(machine);
+  }
+  return { name: group.name, stations };
 }
 
 // Live lookups for codes newer than the catalogue. Limits keep us from hammering Precor

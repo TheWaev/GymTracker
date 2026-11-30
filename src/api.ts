@@ -10,6 +10,11 @@ export interface User {
 }
 export type ExerciseKind = 'strength' | 'cardio';
 export type Equipment = 'barbell' | 'dumbbell' | 'kettlebell' | 'bodyweight';
+/** A Precor multi-station: one QR code on every station, so scanning it lists each station's exercises to pick from. */
+export interface MultiStation {
+  name: string;
+  stations: { name: string; machines: Pick<Machine, 'id' | 'name' | 'muscles' | 'category' | 'kind' | 'equipment'>[] }[];
+}
 export interface Machine {
   id: number;
   name: string;

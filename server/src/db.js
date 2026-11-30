@@ -142,6 +142,17 @@ addColumn('sets', 'calories', 'INTEGER');
 addColumn('sets', 'level', 'REAL');
 addColumn('sets', 'heart_rate', 'INTEGER');
 
+// Machines that share one QR code, like the stations of a Precor multi-station: scanning the code lists them to pick
+// from. Seeded from multi-stations.json (catalogue.js); position keeps Precor's order.
+db.exec(`
+CREATE TABLE IF NOT EXISTS station_machines (
+  group_key  TEXT NOT NULL,
+  station    TEXT NOT NULL,
+  position   INTEGER NOT NULL,
+  machine_id INTEGER NOT NULL REFERENCES machines(id) ON DELETE CASCADE,
+  PRIMARY KEY (group_key, machine_id)
+)`);
+
 // Model numbers (e.g. "Vitality VSL602") aren't shown any more.
 if (hasColumn('machines', 'model')) db.exec('ALTER TABLE machines DROP COLUMN model');
 

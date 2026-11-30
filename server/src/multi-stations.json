@@ -1,0 +1,63 @@
+[
+  {
+    "key": "rms",
+    "name": "Resolute Multi-Station",
+    "stations": [
+      {
+        "name": "Dip-Chin Assist Station",
+        "exercises": [
+          { "name": "Dip", "media_id": "r0joe4qm8p", "category": "Arms", "muscles": "Triceps, Chest, Shoulders" },
+          { "name": "Assisted Dip", "media_id": "1yinlz0r2h", "category": "Arms", "muscles": "Triceps, Chest, Shoulders" },
+          { "name": "Pull-Up", "media_id": "v6ghn9tzyp", "category": "Back", "muscles": "Lats, Upper back, Biceps" },
+          { "name": "Assisted Pull-Up", "media_id": "dftz3mgk0b", "category": "Back", "muscles": "Lats, Upper back, Biceps" }
+        ]
+      },
+      {
+        "name": "Dual Adjustable Pulley Station",
+        "exercises": [
+          { "name": "Standing Torso Rotation", "media_id": "0lwahq02vw", "category": "Core", "muscles": "Obliques, Core" },
+          { "name": "Pec Fly", "media_id": "83f4qpf4pq", "category": "Chest", "muscles": "Chest, Front shoulders" },
+          { "name": "Pull-Up (Dual Pulley)", "media_id": "r2mvlmz8fo", "category": "Back", "muscles": "Lats, Upper back, Biceps" }
+        ]
+      },
+      {
+        "name": "Adjustable Pulley Station",
+        "exercises": [
+          { "name": "Single Arm Row", "media_id": "3jk2w1ha43", "category": "Back", "muscles": "Lats, Upper back, Biceps" },
+          { "name": "Single Arm Press", "media_id": "umyx8t97zv", "category": "Chest", "muscles": "Chest, Front shoulders, Triceps" },
+          { "name": "High-Low Chop", "media_id": "v9yrfbm92g", "category": "Core", "muscles": "Obliques, Core, Shoulders" },
+          { "name": "Low-High Chop", "media_id": "1vhrbwj4xs", "category": "Core", "muscles": "Obliques, Core, Shoulders" },
+          { "name": "Standing Abductor", "media_id": "qf0dv7m5w3", "category": "Legs", "muscles": "Outer thighs, Glutes" },
+          { "name": "Standing Adductor", "media_id": "6wpiirrut7", "category": "Legs", "muscles": "Inner thighs" },
+          { "name": "Standing Glute Extension", "media_id": "6j12x3hlvf", "category": "Legs", "muscles": "Glutes, Hamstrings" }
+        ]
+      },
+      {
+        "name": "Low Row Station",
+        "exercises": [
+          { "name": "Seated Low Row", "media_id": "jq9vmnkc21", "category": "Back", "muscles": "Upper back, Lats, Biceps" },
+          { "name": "Wide Grip Low Row", "media_id": "3cewphsndl", "category": "Back", "muscles": "Upper back, Rear shoulders, Biceps" },
+          { "name": "Seated Back Extension", "media_id": "0zmki42yc9", "category": "Back", "muscles": "Lower back, Glutes" }
+        ]
+      },
+      {
+        "name": "Lat Pulldown Station",
+        "exercises": [
+          { "name": "Close Grip Lat Pulldown", "media_id": "elypipfiey", "category": "Back", "muscles": "Lats, Biceps" },
+          { "name": "Wide Grip Lat Pulldown", "media_id": "09zcmkulto", "category": "Back", "muscles": "Lats, Upper back" },
+          { "name": "Reverse Grip Lat Pulldown", "media_id": "sy0cgtwqlf", "category": "Back", "muscles": "Lats, Biceps" }
+        ]
+      },
+      {
+        "name": "Triceps Pushdown Station",
+        "exercises": [
+          { "name": "Triceps Pushdown", "media_id": "qhweqhlq26", "category": "Arms", "muscles": "Triceps" },
+          { "name": "Reverse Grip Triceps Pushdown", "media_id": "7f72a7pify", "category": "Arms", "muscles": "Triceps" },
+          { "name": "Straight Arm Lat Pulldown", "media_id": "y7nk0u9lzn", "category": "Back", "muscles": "Lats" },
+          { "name": "Triceps Extension", "media_id": "yznijspl2b", "category": "Arms", "muscles": "Triceps" },
+          { "name": "Overhead Triceps Extension", "media_id": "9gzww618ki", "category": "Arms", "muscles": "Triceps" }
+        ]
+      }
+    ]
+  }
+]

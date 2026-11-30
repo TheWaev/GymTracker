@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
-import { api, ApiError, inApp, type Machine } from '../api';
-import { CameraIcon, PlusIcon } from '../components/Icons';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { api, ApiError, inApp, type Machine, type MultiStation } from '../api';
+import { CameraIcon, ChevronRight, PlusIcon } from '../components/Icons';
 import { Header } from '../components/Layout';
+import { MachineIcon } from '../components/MachineIcons';
 import { decodeImageFile, LiveScanner } from '../components/QrScanner';
 
-type Status = { kind: 'idle' } | { kind: 'looking' } | { kind: 'unknown'; value: string; message: string } | { kind: 'error'; message: string };
+type Status = { kind: 'idle' } | { kind: 'looking' } | { kind: 'unknown'; value: string; message: string } | { kind: 'error'; message: string }
+  | { kind: 'choose'; group: MultiStation };
 
 // Native apps use the platform scanner; this throws on desktop, where we fall back to the web camera.
 async function nativeScan(): Promise<string | null> {
@@ -29,7 +31,8 @@ export function Scan() {
   const lookup = useCallback(async (value: string) => {
     setStatus({ kind: 'looking' });
     try {
-      const m = await api<Machine>('/api/machines/scan', { body: { qr: value } });
+      const m = await api<Machine | { multi_station: MultiStation }>('/api/machines/scan', { body: { qr: value } });
+      if ('multi_station' in m) return setStatus({ kind: 'choose', group: m.multi_station });
       navigate(`/machines/${m.id}`, { replace: true, state: { scanned: true, discovered: m.discovered, workoutId } });
     } catch (err) {
       if (err instanceof ApiError && err.status === 404) setStatus({ kind: 'unknown', value, message: err.message });
@@ -88,6 +91,33 @@ export function Scan() {
             <button className="btn primary block" onClick={() => navigate(`/machines/new?qr=${encodeURIComponent(status.value)}`)}>
               <PlusIcon />Add this machine
             </button>
+            <button className="btn block" onClick={() => setStatus({ kind: 'idle' })}>Scan again</button>
+          </div>
+        ) : status.kind === 'choose' ? (
+          <div className="stack">
+            <div className="card stack">
+              <h2>{status.group.name}</h2>
+              <p className="muted">This code is on every station. Pick the exercise you're doing.</p>
+            </div>
+            {status.group.stations.map((station) => (
+              <section key={station.name} className="stack">
+                <span className="label">{station.name}</span>
+                <ul className="card flush list">
+                  {station.machines.map((m) => (
+                    <li key={m.id}>
+                      <Link to={`/machines/${m.id}`} replace state={{ scanned: true, workoutId }} className="list-item">
+                        <MachineIcon machine={m} />
+                        <div className="grow">
+                          <div className="primary">{m.name}</div>
+                          {m.muscles && <div className="secondary">{m.muscles}</div>}
+                        </div>
+                        <ChevronRight className="chevron" />
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ))}
             <button className="btn block" onClick={() => setStatus({ kind: 'idle' })}>Scan again</button>
           </div>
         ) : (
