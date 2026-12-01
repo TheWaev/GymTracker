@@ -11,12 +11,12 @@ Written 28 November 2026 for version 0.1.0 (versionCode 1000). Nothing has been 
 | Product website | Done and live: `patchinlabs.co.uk/repfoundry/` (main-website repository, `src/app/(repfoundry)`) |
 | Release signing from a key outside the repo | Done |
 | Upload key | Done 30 November 2026: `~/keys/repfoundry-upload.jks`, certificate SHA-256 `47:55:42:B2:1D:53:C4:BF:3C:D9:55:49:A9:71:3C:AA:28:09:3B:5D:38:0D:E0:C6:81:47:14:C8:38:92:4E:7D`. **Back it up** with its password (in `src-tauri/gen/android/keystore.properties`) |
-| Release bundle 0.1.0 (versionCode 1000) | Built and signed from `main` at `970a353` |
+| Release bundle 0.1.0 (versionCode 1000) | Built and signed from `main` at `6144d59` |
 | Release builds HTTPS-only | Done (plain HTTP only with `repfoundryCleartext=true`) |
 | Reviewer demo account | Created 1 December 2026 (`playreview`); password in `~/keys/playreview-password.txt` |
 | Store listing copy and graphics | Done in `store-listing/` |
 | Public HTTPS server | Done: `https://repfoundry.patchin.co.uk` through Cloudflare and Nginx Proxy Manager, invite-only, settings in `.env` |
-| Release build tested on a phone | **To do** (section 4) |
+| Release build tested on a phone | Done 1 December 2026 on the S23 Ultra: sign-in, start a workout, notification (repeat and typed sets from the background), scanner, PB toast and finish sheet, delete. It found and fixed two release-only crashes (R8 stripping the notification bridge and ML Kit) |
 | Play Console forms, testing tracks | **To do** (sections 6, 8) |
 
 ## 1. Put the server online (reverse proxy)
@@ -157,7 +157,7 @@ The region is typed by the user, not taken from the device, so it may not strict
 - [ ] Review the privacy policy on the website (fill in its [TO CONFIRM] items, set `DRAFT = false`) and the app's `/privacy`. `OPERATOR_NAME` and `PRIVACY_CONTACT_EMAIL` (admin@patchinlabs.co.uk) are set.
 - [x] DNS and a proxy host for `repfoundry.patchin.co.uk`, and the website's "Open the deletion page" button reaches its form.
 - [x] `REGISTRATION` is `invite` or `closed` on the public server.
-- [ ] Release build tested on a phone against the public server.
-- [ ] Demo account created; App access form filled in.
+- [x] Release build tested on a phone against the public server.
+- [ ] Demo account created (done); App access form filled in.
 - [ ] Store listing: contact email filled in, name decided (see `store-listing/listing.md`).
 - [ ] Google / Apple buttons stay web-only: the Android app shows username and password only, which is fine for review.
