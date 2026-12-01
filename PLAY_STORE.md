@@ -9,12 +9,15 @@ Written 28 November 2026 for version 0.1.0 (versionCode 1000). Nothing has been 
 | Account deletion in the app and on the web | Done: Settings → Delete my account, and `/delete-account` |
 | Privacy policy page | Done as a **draft** on the Patch In Labs website (`patchinlabs.co.uk/repfoundry/privacy/`) and in the app at `/privacy`: review the wording |
 | Product website | Done and live: `patchinlabs.co.uk/repfoundry/` (main-website repository, `src/app/(repfoundry)`) |
-| Release signing from a key outside the repo | Done, needs your upload key (section 3) |
+| Release signing from a key outside the repo | Done |
+| Upload key | Done 30 November 2026: `~/keys/repfoundry-upload.jks`, certificate SHA-256 `47:55:42:B2:1D:53:C4:BF:3C:D9:55:49:A9:71:3C:AA:28:09:3B:5D:38:0D:E0:C6:81:47:14:C8:38:92:4E:7D`. **Back it up** with its password (in `src-tauri/gen/android/keystore.properties`) |
+| Release bundle 0.1.0 (versionCode 1000) | Built and signed from `main` at `970a353` |
 | Release builds HTTPS-only | Done (plain HTTP only with `repfoundryCleartext=true`) |
-| Reviewer demo account | Script ready (section 7) |
+| Reviewer demo account | Created 1 December 2026 (`playreview`); password in `~/keys/playreview-password.txt` |
 | Store listing copy and graphics | Done in `store-listing/` |
 | Public HTTPS server | Done: `https://repfoundry.patchin.co.uk` through Cloudflare and Nginx Proxy Manager, invite-only, settings in `.env` |
-| Upload key, Play Console forms, testing tracks | **To do** (sections 3, 6, 8) |
+| Release build tested on a phone | **To do** (section 4) |
+| Play Console forms, testing tracks | **To do** (sections 6, 8) |
 
 ## 1. Put the server online (reverse proxy)
 
@@ -108,6 +111,8 @@ Create app → name (see `store-listing/listing.md`), English (United Kingdom), 
 - **Data safety:** section 9.
 - **Account deletion URL:** `https://patchinlabs.co.uk/repfoundry/delete-account/`. It names the app and developer, gives the in-app, web and email routes, and says what is deleted and kept.
 - **Government apps / financial features / news:** no.
+- **Foreground service permissions:** the app declares `FOREGROUND_SERVICE_SPECIAL_USE` for the workout notification (`WorkoutService`), so Play asks what it's for. Choose *Special use* and describe it as: "While a workout is in progress, a notification stays on screen showing the current exercise and last set, with buttons to log the next set (repeat the last set, or type a different one) without opening the app. It starts when the user starts a workout and stops when they finish it." Play usually also wants a short video of the feature (unverified for special use): record the notification appearing when a workout starts, logging a set from it, and disappearing on Finish workout.
+- **Notifications and camera:** no form. Android asks for notification permission when the first workout starts, and for the camera when the scanner first opens.
 
 ## 7. Reviewer demo account
 
