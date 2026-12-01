@@ -1,4 +1,4 @@
-import type { SVGProps } from 'react';
+import { useId, type SVGProps } from 'react';
 
 function Icon({ children, ...props }: SVGProps<SVGSVGElement>) {
   return (
@@ -41,14 +41,30 @@ export const AppleIcon = (p: P) => (
   </svg>
 );
 
-// RepFoundry mark: two flasks joined neck to neck make the dumbbell, liquid level across both.
-// Same geometry as public/app-icon.svg and the launcher icons.
-export function LogoMark(props: SVGProps<SVGSVGElement>) {
+// RepFoundry mark: two flasks joined neck to neck make the dumbbell, both flasks full.
+// Same geometry as brand/mark.svg, public/app-icon.svg and the launcher icons.
+const FLASKS = 'M40 54H80L102 32Q108 28 108 36V84Q108 92 102 88L80 66H40L18 88Q12 92 12 84V36Q12 28 18 32Z';
+const BELLS = 'M40 54L18 32Q12 28 12 36V84Q12 92 18 88L40 66ZM80 54L102 32Q108 28 108 36V84Q108 92 102 88L80 66Z';
+// Seven periods of a 28-unit wave with its surface at y = 0, wide enough to slide one period sideways
+// and still cover the mark. The liquid rises from below the flasks to above them, so it ends full.
+const WAVE = 'M-28 0Q-21 -8 -14 0T0 0T14 0T28 0T42 0T56 0T70 0T84 0T98 0T112 0T126 0T140 0T154 0T168 0V120H-28Z';
+
+// `filling` plays the liquid rising into the flasks as a wave, once, then rests on the full mark.
+export function LogoMark({ filling, ...props }: SVGProps<SVGSVGElement> & { filling?: boolean }) {
+  const clip = `logo-bells-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
   return (
     <svg viewBox="6 6 108 108" aria-hidden="true" {...props}>
-      <path d="M12 60H108V84Q108 92 102 88L80 66H40L18 88Q12 92 12 84Z" fill="var(--accent-text)" />
-      <path d="M40 54H80L102 32Q108 28 108 36V84Q108 92 102 88L80 66H40L18 88Q12 92 12 84V36Q12 28 18 32Z"
-        fill="none" stroke="var(--fg)" strokeWidth="6" strokeLinejoin="round" />
+      {filling ? (
+        <>
+          <clipPath id={clip}><path d={BELLS} /></clipPath>
+          <g clipPath={`url(#${clip})`}>
+            <g className="logo-rise"><path className="logo-wave" d={WAVE} fill="var(--accent-text)" /></g>
+          </g>
+        </>
+      ) : (
+        <path d={BELLS} fill="var(--accent-text)" />
+      )}
+      <path d={FLASKS} fill="none" stroke="var(--fg)" strokeWidth="6" strokeLinejoin="round" />
       <rect x="37" y="48" width="6" height="24" rx="2" fill="var(--fg)" />
       <rect x="77" y="48" width="6" height="24" rx="2" fill="var(--fg)" />
     </svg>

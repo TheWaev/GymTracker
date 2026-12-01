@@ -116,7 +116,7 @@ export function Login() {
       {!mode ? (
         <div className="front-door-welcome">
           <div className="front-door-brand fade-up">
-            <LogoMark />
+            <LogoMark filling />
             <h1>RepFoundry</h1>
           </div>
           <div className="stack fade-up">
@@ -136,7 +136,7 @@ export function Login() {
             <button type="button" className="icon-btn" onClick={back} aria-label="Back" style={{ margin: '-8px 0 -8px -12px' }}>
               <BackIcon />
             </button>
-          ) : <div className="auth-mark"><LogoMark /></div>}
+          ) : <div className="auth-mark"><LogoMark filling /></div>}
           <div className="stack" style={{ gap: 4 }}>
             {/* The app's front door already shows the name, so its form says what it's for instead. */}
             <h1>{!inApp ? 'RepFoundry' : mode === 'signin' ? 'Sign in' : 'Create an account'}</h1>
