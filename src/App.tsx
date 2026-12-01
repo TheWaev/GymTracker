@@ -20,8 +20,14 @@ import { WorkoutPage } from './pages/Workout';
 const Router = inApp ? HashRouter : BrowserRouter;
 
 export function App() {
-  const { user, loading } = useAuth();
-  if (loading) return null;
+  const { user, loading, offline } = useAuth();
+  if (loading) {
+    return offline ? (
+      <main className="auth">
+        <p className="muted" role="status" style={{ textAlign: 'center' }}>Can't reach the server. Trying again…</p>
+      </main>
+    ) : null;
+  }
 
   // The privacy policy and account deletion pages work signed out: Google Play links to them.
   if (!user) {
