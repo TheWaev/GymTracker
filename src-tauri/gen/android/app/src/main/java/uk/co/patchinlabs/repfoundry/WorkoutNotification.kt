@@ -62,13 +62,14 @@ object WorkoutNotification {
     if (fromApp) {
       runCatching { ContextCompat.startForegroundService(context, Intent(context, WorkoutService::class.java)) }
     }
-    NotificationManagerCompat.from(context).notify(NOTIFICATION_ID, build(context, state, status))
+    // Permission can be withdrawn at any moment; a missed update is fine, a crash isn't.
+    runCatching { NotificationManagerCompat.from(context).notify(NOTIFICATION_ID, build(context, state, status)) }
   }
 
   fun clear(context: Context) {
     prefs(context).edit().remove(STATE_KEY).apply()
-    context.stopService(Intent(context, WorkoutService::class.java))
-    NotificationManagerCompat.from(context).cancel(NOTIFICATION_ID)
+    runCatching { context.stopService(Intent(context, WorkoutService::class.java)) }
+    runCatching { NotificationManagerCompat.from(context).cancel(NOTIFICATION_ID) }
   }
 
   fun canNotify(context: Context): Boolean =
@@ -173,7 +174,7 @@ object WorkoutNotification {
     return builder.build()
   }
 
-  private fun ensureChannel(context: Context) {
+  fun ensureChannel(context: Context) {
     if (Build.VERSION.SDK_INT < 26) return
     val manager = context.getSystemService(NotificationManager::class.java)
     if (manager.getNotificationChannel(CHANNEL_ID) != null) return

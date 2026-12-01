@@ -14,6 +14,15 @@ import java.net.URL
  */
 class WorkoutActionReceiver : BroadcastReceiver() {
   override fun onReceive(context: Context, intent: Intent) {
+    try {
+      handle(context, intent)
+    } catch (e: Exception) {
+      // A crash here would take the app down from the notification shade; a failed tap is better.
+      android.util.Log.w("WorkoutAction", "Couldn't handle the notification button", e)
+    }
+  }
+
+  private fun handle(context: Context, intent: Intent) {
     val state = WorkoutNotification.load(context) ?: return
     val last = state.optJSONObject("last")
 
@@ -57,6 +66,8 @@ class WorkoutActionReceiver : BroadcastReceiver() {
           "Couldn't log ${WorkoutNotification.formatWeight(weight)} $unit × $reps: ${e.message ?: "no connection"}"
         }
         WorkoutNotification.show(context, state, status ?: "✓ Logged ${WorkoutNotification.formatWeight(weight)} $unit × $reps")
+      } catch (e: Exception) {
+        android.util.Log.w("WorkoutAction", "Logging a set from the notification failed", e)
       } finally {
         pending.finish()
       }
