@@ -11,7 +11,7 @@ Written 28 November 2026 for version 0.1.0 (versionCode 1000). Nothing has been 
 | Product website | Done and live: `patchinlabs.co.uk/repfoundry/` (main-website repository, `src/app/(repfoundry)`) |
 | Release signing from a key outside the repo | Done |
 | Upload key | Done 30 November 2026: `~/keys/repfoundry-upload.jks`, certificate SHA-256 `47:55:42:B2:1D:53:C4:BF:3C:D9:55:49:A9:71:3C:AA:28:09:3B:5D:38:0D:E0:C6:81:47:14:C8:38:92:4E:7D`. **Back it up** with its password (in `src-tauri/gen/android/keystore.properties`) |
-| Release bundle 0.1.0 (versionCode 1000) | Built and signed from `main` at `6144d59` |
+| Release bundle 0.1.0 (versionCode 1000) | Built and signed from `main` at `fded910` (with the filled-flask logo) |
 | Release builds HTTPS-only | Done (plain HTTP only with `repfoundryCleartext=true`) |
 | Reviewer demo account | Created 1 December 2026 (`playreview`); password in `~/keys/playreview-password.txt` |
 | Store listing copy and graphics | Done in `store-listing/` |
