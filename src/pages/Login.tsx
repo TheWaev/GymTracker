@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { api, inApp, serverIsBuiltIn, serverUrl, setServerUrl, type Provider, type User } from '../api';
 import { useAuth } from '../auth';
@@ -34,6 +34,17 @@ export function Login() {
   const [invite, setInvite] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+
+  // Start the video whenever the screen is visible. The autoplay attribute alone only tries once, at load: when the
+  // app opened behind the lock screen the page was hidden then, and the video sat paused on its black first frame.
+  const video = useRef<HTMLVideoElement>(null);
+  useEffect(() => {
+    if (reducedMotion) return;
+    const play = () => { if (!document.hidden) video.current?.play().catch(() => {}); };
+    play();
+    document.addEventListener('visibilitychange', play);
+    return () => document.removeEventListener('visibilitychange', play);
+  }, [mode]);
 
   useEffect(() => {
     if (inApp && !server) return;
@@ -98,7 +109,7 @@ export function Login() {
     <main className={inApp ? `auth front-door${mode ? ' with-form' : ''}` : 'auth'}>
       {inApp && (
         <div className="front-door-media" aria-hidden="true">
-          <video src={frontDoorVideo} poster={frontDoorPoster} autoPlay={!reducedMotion} muted loop playsInline preload="auto" />
+          <video ref={video} src={frontDoorVideo} poster={frontDoorPoster} autoPlay={!reducedMotion} muted loop playsInline preload="auto" />
         </div>
       )}
 
