@@ -108,7 +108,8 @@ function ExerciseCard({ exercise, workoutId, open, live, onOpen, onChange }: {
           initial={{ weight: editing.weight, reps: editing.reps, kind: editing.kind, rpe: editing.rpe, notes: editing.notes ?? '' }}
           onSubmit={saveSet} onDelete={deleteSet} onCancel={() => setEditing(null)} />
       ) : previous !== null && (
-        <SetLogger key={`new-${exercise.id}`} unit={user.unit} initial={draftFrom(prefill, user.default_reps)} onSubmit={addSet} />
+        // Keyed on the set count, so it starts again from the newest set, including ones logged from the notification.
+        <SetLogger key={`new-${exercise.id}-${exercise.sets.length}`} unit={user.unit} initial={draftFrom(prefill, user.default_reps)} onSubmit={addSet} />
       ))}
       {!folded && cardio && exercise.sets.length > 0 && (
         <table className="set-table">
