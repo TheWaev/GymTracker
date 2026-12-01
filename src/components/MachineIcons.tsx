@@ -12,72 +12,15 @@ function Icon({ children, ...props }: P & { children: ReactNode }) {
   );
 }
 
-// ---------- Weights, by muscle group ----------
-export const LegsIcon = (p: P) => (
-  <Icon {...p}>
-    <path d="M7.5 2.5h5l-.8 7.2 2.8 3.6-1.2 6.2h4v2h-6.8l1.1-7.4-4.4-4.6z" />
-  </Icon>
-);
-export const ChestIcon = (p: P) => (
-  <Icon {...p}>
-    <path d="M4 16h16M7 16v4M17 16v4" />
-    <path d="M5 8h14" />
-    <path d="M5 5.5v5M3.5 6.5v3M19 5.5v5M20.5 6.5v3" />
-    <path d="M9 8v3.5M15 8v3.5" />
-  </Icon>
-);
-export const BackIcon = (p: P) => (
-  <Icon {...p}>
-    <path d="M12 2.5v5" />
-    <path d="M3.5 10c1-2 15.5-2 17 0" />
-    <path d="M7.5 13c1.5 1 1.5 6 4.5 8.5 3-2.5 3-7.5 4.5-8.5" />
-  </Icon>
-);
-export const ShouldersIcon = (p: P) => (
-  <Icon {...p}>
-    <path d="M3.5 21c0-4.5 3.5-7.5 8.5-7.5s8.5 3 8.5 7.5" />
-    <path d="M12 10.5V3M9 6l3-3 3 3" />
-  </Icon>
-);
-export const ArmsIcon = (p: P) => (
-  <Icon {...p}>
-    <path d="M3.5 16h7a3.5 3.5 0 0 0 3.5-3.5V7.5" />
-    <path d="M3.5 20h8.5a6 6 0 0 0 6-6V7.5" />
-    <path d="M10.5 5h11M12 3v4M20 3v4" />
-  </Icon>
-);
-export const CoreIcon = (p: P) => (
-  <Icon {...p}>
-    <rect x="6.5" y="3" width="11" height="18" rx="4.5" />
-    <path d="M12 3v18M6.5 9h11M6.5 15h11" />
-  </Icon>
-);
 export const DumbbellIcon = (p: P) => (
   <Icon {...p}><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11" /></Icon>
 );
-
-// ---------- Free weights, by equipment ----------
 export const BarbellIcon = (p: P) => (
   <Icon {...p}>
     <path d="M1.5 12h21" />
     <path d="M5 7v10M7.5 8.5v7M16.5 8.5v7M19 7v10" />
   </Icon>
 );
-export const KettlebellIcon = (p: P) => (
-  <Icon {...p}>
-    <path d="M9 9.5V7.5a3 3 0 0 1 6 0v2" />
-    <path d="M7.3 10.5h9.4a7 7 0 1 1-9.4 0z" />
-  </Icon>
-);
-export const BodyweightIcon = (p: P) => (
-  <Icon {...p}>
-    <circle cx="12" cy="4.5" r="2" />
-    <path d="M12 8v6.5M7 10.5l5-1.5 5 1.5M12 14.5l-3.5 6.5M12 14.5l3.5 6.5" />
-  </Icon>
-);
-const EQUIPMENT: Record<Equipment, (p: P) => ReactNode> = {
-  barbell: BarbellIcon, dumbbell: DumbbellIcon, kettlebell: KettlebellIcon, bodyweight: BodyweightIcon,
-};
 export const EQUIPMENT_LABEL: Record<Equipment, string> = {
   barbell: 'Barbell', dumbbell: 'Dumbbell', kettlebell: 'Kettlebell', bodyweight: 'Bodyweight',
 };
@@ -88,10 +31,6 @@ export const HeartPulseIcon = (p: P) => (
     <path d="M3.5 12h4l1.5-2.5 2.5 5 1.5-2.5h7.5" />
   </Icon>
 );
-
-const STRENGTH: Record<string, (p: P) => ReactNode> = {
-  Legs: LegsIcon, Chest: ChestIcon, Back: BackIcon, Shoulders: ShouldersIcon, Arms: ArmsIcon, Core: CoreIcon,
-};
 
 // Pictograms of each machine in use: the figure in full colour, machine parts dimmed (.mi-machine).
 const PICTOGRAMS = {
@@ -122,12 +61,59 @@ const PICTOGRAMS = {
   'spin-bike': <><g className="mi-machine"><path d="M3 21h18"/><circle cx="18" cy="17" r="3.2"/><path d="M8 21 9.5 13.5"/><path d="M17 9.5 18.5 6.5H21"/></g><circle cx="14" cy="5" r="2" fill="currentColor" stroke="none"/><path d="M12.5 6.5 9.5 12.5l4 1.5 3.5 3M12 7.5l5 2"/></>,
   'rowing-machine': <><g className="mi-machine"><path d="M2.5 18.5h15"/><circle cx="19.5" cy="15.5" r="2.5"/><path d="M4 18.5V21M15 18.5V21"/></g><circle cx="7.5" cy="6" r="2" fill="currentColor" stroke="none"/><path d="M7 8.5 6 15h4.5l4 1M7 9.5l4 3 5 -0.5"/></>,
   'stair-climber': <><g className="mi-machine"><path d="M5 21h4v-4h4v-4h4v-4h3"/><path d="M19 9V4.5h2.5"/></g><circle cx="12.5" cy="2.8" r="2" fill="currentColor" stroke="none"/><path d="M12.5 5.5 12 11.5l3.5 1.5V9M12 11.5 10 14.5v2.5M12.5 6.5 17 7.5"/></>,
+  'pull-up': <><g className="mi-machine"><path d="M3 3h18M4.5 3v18M19.5 3v18"/></g><circle cx="12" cy="7.5" r="2" fill="currentColor" stroke="none"/><path d="M12 10v6M9.8 10.5h4.4M9.8 10.5 8 3M14.2 10.5 16 3M12 16l-1.2 5M12 16l1.2 5"/></>,
+  'assisted-pull-up': <><g className="mi-machine"><path d="M3 3h18M4.5 3v18M19.5 3v18M8.5 18.5h7"/></g><circle cx="12" cy="7.5" r="2" fill="currentColor" stroke="none"/><path d="M12 10v5M9.8 10.5h4.4M9.8 10.5 8 3M14.2 10.5 16 3M12 15l-1.5 3.5M12 15l1.5 3.5"/></>,
+  'bar-dip': <><g className="mi-machine"><path d="M3 12.5h4.5M16.5 12.5H21M5 12.5V21M19 12.5V21"/></g><circle cx="12" cy="4.5" r="2" fill="currentColor" stroke="none"/><path d="M12 7v8.5M12 9 8.5 9.5 6.5 12.5M12 9l3.5.5 2 3M12 15.5l-1.5 5M12 15.5l1.5 5"/></>,
+  'pushdown': <><g className="mi-machine"><path d="M20.5 2v19M17.5 3h3M17.5 3l-3.5 10.5M3 21h18"/></g><circle cx="9" cy="4" r="2" fill="currentColor" stroke="none"/><path d="M9 6.5V14M9 14l-1 7M9 14l2.5 7M9 8l1.5 4.5 3.5 1"/></>,
+  'straight-arm-pulldown': <><g className="mi-machine"><path d="M20.5 2v19M17.5 3h3M17.5 3l-2 6M3 21h18"/></g><circle cx="9" cy="4" r="2" fill="currentColor" stroke="none"/><path d="M9 6.5V14M9 14l-1 7M9 14l2.5 7M9 8l6.5 1.5"/></>,
+  'overhead-triceps': <><g className="mi-machine"><path d="M9.5 2.5h5M10 1.3v2.4M14 1.3v2.4"/></g><circle cx="12" cy="8" r="2" fill="currentColor" stroke="none"/><path d="M12 10.5v5.5M9 11h6M9 11l1.8-8.2M15 11l-1.8-8.2M12 16l-2 5M12 16l2 5"/></>,
+  'chop': <><g className="mi-machine"><path d="M21 2v19M3 21h18M18 2.5h3"/><path d="M15.5 9.5c-1.5 4-4.5 6.5-8.5 7.3M8.5 15.3 6.8 16.9l2.1 1"/></g><circle cx="9" cy="5" r="2" fill="currentColor" stroke="none"/><path d="M9 7.5V14M9 14l-2 7M9 14l2 7M9 9l5 -3 4 -3.5"/></>,
+  'glute-kickback': <><g className="mi-machine"><path d="M18.5 8.5V21M15.5 21h6M18.5 11.5h-2"/></g><circle cx="17" cy="4.5" r="2" fill="currentColor" stroke="none"/><path d="M15.5 6.5 10 10.5M10 10.5l.5 10.5M10 10.5 5.5 12 3 8.5M15 7l1.5 4.5"/></>,
+  'squat': <><g className="mi-machine"><path d="M2.5 8h19M4 5.5v5M20 5.5v5"/></g><circle cx="12" cy="4.5" r="2" fill="currentColor" stroke="none"/><path d="M12 7v7M12 9.5 9.5 10 8 8M12 9.5l2.5.5L16 8M12 14l-4.5 2 1 5M12 14l4.5 2-1 5"/></>,
+  'goblet-squat': <><g className="mi-machine"><path d="M10.5 10h3M10.5 12.5h3"/></g><circle cx="12" cy="4.5" r="2" fill="currentColor" stroke="none"/><path d="M12 7v7M12 9 9 10.5l1.5 1M12 9l3 1.5-1.5 1M12 14l-4.5 2 1 5M12 14l4.5 2-1 5"/></>,
+  'deadlift': <><g className="mi-machine"><circle cx="14" cy="18.5" r="2.5"/><path d="M2.5 21h19"/></g><circle cx="16.5" cy="6.5" r="2" fill="currentColor" stroke="none"/><path d="M14.5 8.8 8.5 11.5M8.5 11.5l1.5 9.5M14.5 8.8v9.7"/></>,
+  'bent-over-row': <><g className="mi-machine"><circle cx="13.5" cy="15.5" r="2.5"/><path d="M2.5 21h19"/></g><circle cx="16.5" cy="6.5" r="2" fill="currentColor" stroke="none"/><path d="M14.5 8.8 8.5 11.5M8.5 11.5l1.5 9.5M14.5 8.8l-3 4 2 2.7"/></>,
+  'bench-press': <><g className="mi-machine"><path d="M3 15h12M5 15v5.5M13 15v5.5"/><path d="M4.5 6.5h8M5.5 4.5v4M11.5 4.5v4"/></g><circle cx="4.5" cy="11.5" r="2" fill="currentColor" stroke="none"/><path d="M6.5 13h8l3 -3 1 10M8.5 13V6.5"/></>,
+  'bench-fly': <><g className="mi-machine"><path d="M3 15h12M5 15v5.5M13 15v5.5"/><path d="M3.5 5.6h3.5M10 5.6h3.5"/></g><circle cx="4.5" cy="11.5" r="2" fill="currentColor" stroke="none"/><path d="M6.5 13h8l3 -3 1 10M8.5 13 5.2 5.6M8.5 13l3.3-7.4"/></>,
+  'hip-thrust': <><g className="mi-machine"><path d="M2 13.5h5.5M4.5 13.5v7M2 20.5h20"/><circle cx="12.5" cy="8.6" r="2.2"/></g><circle cx="4.6" cy="10.8" r="2" fill="currentColor" stroke="none"/><path d="M7 12.7 12.5 11h4.5l.5 9.5"/></>,
+  'overhead-press': <><g className="mi-machine"><path d="M2.5 3h19M4 1v4M20 1v4"/></g><circle cx="12" cy="7.5" r="2" fill="currentColor" stroke="none"/><path d="M12 10v6M12 11 7.5 10.5 7 3M12 11l4.5-.5L17 3M12 16l-2 5M12 16l2 5"/></>,
+  'standing-lateral-raise': <><g className="mi-machine"><path d="M3.5 7v4M20.5 7v4"/></g><circle cx="12" cy="4.5" r="2" fill="currentColor" stroke="none"/><path d="M12 7v7.5M12 9H4.5M12 9h7.5M12 14.5l-2 6.5M12 14.5l2 6.5"/></>,
+  'standing-curl': <><g className="mi-machine"><path d="M13.2 6.8v4.5"/></g><circle cx="9" cy="4" r="2" fill="currentColor" stroke="none"/><path d="M9 6.5V14M9 14l-1 7M9 14l2.5 7M9 8l1 5 3.2-4"/></>,
+  'lunge': <><g className="mi-machine"><path d="M2.5 21h19"/></g><circle cx="11" cy="3.5" r="2" fill="currentColor" stroke="none"/><path d="M11 6v6.5M11 12.5l4.5 2.5V21M11 12.5 8 18.5H4.5M11 7.5l.5 5"/></>,
+  'kettlebell-swing': <><g className="mi-machine"><path d="M15.8 10V8.8h3.4V10"/><circle cx="17.5" cy="12.5" r="2.4"/><path d="M2.5 21h19"/></g><circle cx="8.5" cy="4" r="2" fill="currentColor" stroke="none"/><path d="M8.5 6.5v7.5M8.5 14l-1.5 7M8.5 14l2.5 7M8.5 8.5 15.8 9"/></>,
+  'push-up': <><g className="mi-machine"><path d="M2 21h20"/></g><circle cx="18.5" cy="12.3" r="2" fill="currentColor" stroke="none"/><path d="M3.5 20.5 16.3 14.2M15.5 14.5v6"/></>,
+  'hanging-leg-raise': <><g className="mi-machine"><path d="M3.5 3h17"/></g><circle cx="13.3" cy="6.3" r="2" fill="currentColor" stroke="none"/><path d="M10.5 3v12.5h8.5M10.5 9.5l2 .8"/></>,
 } as const;
 
 type PictogramKey = keyof typeof PICTOGRAMS;
 
-// Machine names to pictograms, checked in order. Cardio names are only matched against cardio machines.
-const STRENGTH_MATCH: [RegExp, PictogramKey][] = [
+// Exercise names to pictograms, checked in order. Free weights and bodyweight exercises are drawn as the exercise itself
+// (a figure with the bar, dumbbell or bench dimmed); machines as the machine in use. Every strength exercise gets a
+// pictogram in the same style: names that match nothing fall back to a typical exercise for the muscle group.
+const BODYWEIGHT_MATCH: [RegExp, PictogramKey][] = [
+  [/assisted (pull|chin)/i, 'assisted-pull-up'],
+  [/pull-?up|chin-?up/i, 'pull-up'],
+  [/push-?up|press-?up/i, 'push-up'],
+  [/seated dip/i, 'seated-dip'],
+  [/dip/i, 'bar-dip'],
+  [/hanging|leg raise|knee raise/i, 'hanging-leg-raise'],
+];
+const FREE_MATCH: [RegExp, PictogramKey][] = [
+  [/hip thrust|glute bridge/i, 'hip-thrust'],
+  [/deadlift|\brdl\b|good morning/i, 'deadlift'],
+  [/goblet/i, 'goblet-squat'],
+  [/lunge|split squat|step-?up/i, 'lunge'],
+  [/squat/i, 'squat'],
+  [/swing/i, 'kettlebell-swing'],
+  [/fly/i, 'bench-fly'],
+  [/bench|chest press|floor press|incline|decline/i, 'bench-press'],
+  [/row/i, 'bent-over-row'],
+  [/lateral raise|front raise/i, 'standing-lateral-raise'],
+  [/tricep|skull ?crusher/i, 'overhead-triceps'],
+  [/press|jerk/i, 'overhead-press'],
+  [/curl/i, 'standing-curl'],
+];
+const MACHINE_MATCH: [RegExp, PictogramKey][] = [
   [/leg press/i, 'leg-press'],
   [/leg extension/i, 'leg-extension'],
   [/prone|lying/i, 'prone-leg-curl'],
@@ -135,19 +121,24 @@ const STRENGTH_MATCH: [RegExp, PictogramKey][] = [
   [/inner thigh|adduct/i, 'inner-thigh'],
   [/outer thigh|abduct/i, 'outer-thigh'],
   [/calf/i, 'calf'],
+  [/standing glute|kickback/i, 'glute-kickback'],
   [/glute/i, 'glute'],
   [/fly|pec deck|rear delt/i, 'pec-fly'],
   [/chest press|bench press|incline press|decline/i, 'chest-press'],
+  [/straight arm/i, 'straight-arm-pulldown'],
   [/pull-?down/i, 'lat-pulldown'],
   [/row/i, 'seated-row'],
   [/back extension/i, 'back-extension'],
+  [/chop/i, 'chop'],
   [/rotary|torso|twist/i, 'rotary-torso'],
   [/shoulder press|overhead press/i, 'shoulder-press'],
   [/lateral raise/i, 'lateral-raise'],
+  [/push-?down/i, 'pushdown'],
+  [/overhead tricep/i, 'overhead-triceps'],
   [/tricep/i, 'triceps-extension'],
   [/bicep|curl/i, 'biceps-curl'],
-  [/dip/i, 'seated-dip'],
   [/crunch|abdominal/i, 'crunch'],
+  [/press/i, 'chest-press'],
 ];
 const CARDIO_MATCH: [RegExp, PictogramKey][] = [
   [/tread|run|walk/i, 'treadmill'],
@@ -158,19 +149,34 @@ const CARDIO_MATCH: [RegExp, PictogramKey][] = [
   [/row/i, 'rowing-machine'],
   [/stair|step|climb/i, 'stair-climber'],
 ];
+// When nothing matches the name: a typical exercise for the muscle group.
+const MACHINE_FALLBACK: Record<string, PictogramKey> = {
+  Legs: 'leg-press', Chest: 'chest-press', Back: 'seated-row', Shoulders: 'shoulder-press', Arms: 'biceps-curl', Core: 'crunch',
+};
+const FREE_FALLBACK: Record<string, PictogramKey> = {
+  Legs: 'squat', Chest: 'bench-press', Back: 'bent-over-row', Shoulders: 'overhead-press', Arms: 'standing-curl', Core: 'hanging-leg-raise',
+};
 
 const pictogram = (key: PictogramKey) => (p: P) => <Icon {...p}>{PICTOGRAMS[key]}</Icon>;
+const match = (lists: [RegExp, PictogramKey][][], name: string) => {
+  for (const list of lists) {
+    const key = list.find(([re]) => re.test(name))?.[1];
+    if (key) return key;
+  }
+  return undefined;
+};
 
 type Iconable = { name: string; kind: ExerciseKind; category?: string | null; equipment?: Equipment | null };
 
 export function iconFor({ name, kind, category, equipment }: Iconable) {
   if (kind === 'cardio') {
-    const key = CARDIO_MATCH.find(([re]) => re.test(name))?.[1];
+    const key = match([CARDIO_MATCH], name);
     return key ? pictogram(key) : HeartPulseIcon;
   }
-  if (equipment) return EQUIPMENT[equipment];
-  const key = STRENGTH_MATCH.find(([re]) => re.test(name))?.[1];
-  return key ? pictogram(key) : (category && STRENGTH[category]) || DumbbellIcon;
+  const key = equipment
+    ? match([BODYWEIGHT_MATCH, FREE_MATCH], name) ?? FREE_FALLBACK[category ?? ''] ?? 'standing-curl'
+    : match([BODYWEIGHT_MATCH, MACHINE_MATCH], name) ?? MACHINE_FALLBACK[category ?? ''] ?? 'chest-press';
+  return pictogram(key);
 }
 
 // The icon on a small rounded tile, used beside machine and exercise names.
