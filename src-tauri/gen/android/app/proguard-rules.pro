@@ -34,3 +34,37 @@
 -keep class com.google.mlkit.** { *; }
 -keep class com.google.android.gms.internal.mlkit_vision_** { *; }
 -keep class app.tauri.barcodescanner.** { *; }
+
+# Tauri and Wry call these from Rust by name (JNI), so release builds must keep them. Tauri writes the same rules to
+# proguard-tauri.pro and generated/proguard-wry.pro, but those are generated and git-ignored, and a release build
+# once shipped without them: TauriActivity.getPluginManager was stripped and the app crashed with NoSuchMethodError.
+# Kept here as well so that can't happen again. scripts/check-android-release.sh checks a built APK or bundle.
+-keep class uk.co.patchinlabs.repfoundry.TauriActivity {
+  public app.tauri.plugin.PluginManager getPluginManager();
+}
+-keep class uk.co.patchinlabs.repfoundry.* {
+  native <methods>;
+}
+-keep class uk.co.patchinlabs.repfoundry.WryActivity {
+  public <init>(...);
+  void setWebView(uk.co.patchinlabs.repfoundry.RustWebView);
+  java.lang.Class getAppClass(...);
+  int getId();
+  java.lang.String getVersion();
+  int startActivity(...);
+}
+-keep class uk.co.patchinlabs.repfoundry.Ipc {
+  public <init>(...);
+  @android.webkit.JavascriptInterface public <methods>;
+}
+-keep class uk.co.patchinlabs.repfoundry.RustWebView {
+  public <init>(...);
+  void loadUrlMainThread(...);
+  void loadHTMLMainThread(...);
+  void evalScript(...);
+  java.lang.String getCookies(java.lang.String);
+  void clearAllBrowsingData();
+}
+-keep class uk.co.patchinlabs.repfoundry.RustWebChromeClient,uk.co.patchinlabs.repfoundry.RustWebViewClient {
+  public <init>(...);
+}
