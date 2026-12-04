@@ -11,7 +11,7 @@ Written 28 November 2026 for version 0.1.0 (versionCode 1000). Nothing has been 
 | Product website | Done and live: `patchinlabs.co.uk/repfoundry/` (main-website repository, `src/app/(repfoundry)`) |
 | Release signing from a key outside the repo | Done |
 | Upload key | Done 30 November 2026: `~/keys/repfoundry-upload.jks`, certificate SHA-256 `47:55:42:B2:1D:53:C4:BF:3C:D9:55:49:A9:71:3C:AA:28:09:3B:5D:38:0D:E0:C6:81:47:14:C8:38:92:4E:7D`. **Back it up** with its password (in `src-tauri/gen/android/keystore.properties`) |
-| Release bundle 0.1.0 (versionCode 1000) | Built and signed from `main` at `fded910` (with the filled-flask logo) |
+| Release bundle 0.1.0 (versionCode 1000) | Built and signed from `main` at `ff6869e`; passes `scripts/check-android-release.sh` |
 | Release builds HTTPS-only | Done (plain HTTP only with `repfoundryCleartext=true`) |
 | Reviewer demo account | Created 1 December 2026 (`playreview`); password in `~/keys/playreview-password.txt` |
 | Store listing copy and graphics | Done in `store-listing/` |
@@ -92,6 +92,7 @@ Section 2's command writes `src-tauri/gen/android/app/build/outputs/bundle/unive
 
 - **Version:** raise `version` in `src-tauri/tauri.conf.json` before every upload. Tauri turns `0.1.0` into versionCode 1000, `1.0.0` into 1000000, and so on. Play never accepts the same versionCode twice.
 - **Architecture:** `--target aarch64` builds 64-bit ARM only, which covers current phones. Add `--target armv7` etc. for older ones.
+- **Check it before uploading:** `scripts/check-android-release.sh <the .aab>`. It fails if R8 stripped a method that native code calls by name. One build did (`getPluginManager`) and crashed on every launch.
 - **Test on a phone first:** a release build has never run on a phone. Install it on the S23 Ultra, e.g. with `bundletool` from the `.aab`, or build `--apk` the same way. Then go through: sign in, scan a machine, log sets, finish with a PB, log cardio, weigh-in, delete a test account.
 - **Target SDK:** 37 (Android 17), which meets Play's target-API rule for new apps.
 
